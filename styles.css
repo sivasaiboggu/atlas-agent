@@ -123,7 +123,7 @@ a { color: inherit; }
 }
 .icon-btn:hover { background: var(--surface-2); color: var(--text); }
 .icon-btn:focus-visible, .btn:focus-visible, .new-chat-btn:focus-visible,
-.composer-send:focus-visible, .chip:focus-visible, .model-picker:focus-visible,
+.composer-send:focus-visible, .chip:focus-visible,
 .sidebar-item:focus-visible, textarea:focus-visible, input:focus-visible,
 select:focus-visible, a:focus-visible, .task-check:focus-visible {
   outline: 2px solid var(--accent);
@@ -378,19 +378,8 @@ select:focus-visible, a:focus-visible, .task-check:focus-visible {
   background: transparent;
   transition: background-color 150ms ease;
 }
-.model-picker:hover { background: var(--surface); }
-.model-picker select {
-  appearance: none;
-  background: transparent;
-  border: 0;
-  outline: none;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  padding-right: 2px;
-}
-.model-picker select option { background: var(--surface); color: var(--text); }
-.model-picker .chev { width: 14px; height: 14px; color: var(--faint); }
+.model-label { font-size: 14px; font-weight: 600; color: var(--text); white-space: nowrap; }
+.modal .model-line { font-size: 14px; margin: 0 0 6px; }
 .topbar-spacer { flex: 1; }
 .topbar .share-btn {
   font-size: 13px;

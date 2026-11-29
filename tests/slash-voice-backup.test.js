@@ -99,7 +99,7 @@ describe('voice input', () => {
 describe('backup and restore', () => {
   const sample = () => ({
     state: {
-      settings: { apiKey: 'SECRET-KEY', model: 'gemini-2.5-pro', theme: 'light' },
+      settings: { apiKey: 'SECRET-KEY', model: 'gemini-3.8-flash', theme: 'light' },
       conversations: [{ id: 'c1', title: 'Hi', messages: [] }],
       activeId: 'c1',
     },
@@ -114,13 +114,18 @@ describe('backup and restore', () => {
     assert.equal(backup.app, BACKUP_APP);
     assert.equal(backup.version, BACKUP_VERSION);
     assert.ok(backup.exportedAt);
-    assert.equal(backup.state.settings.model, 'gemini-2.5-pro');
+    assert.equal(backup.state.settings.model, 'gemini-3.8-flash');
     assert.equal(backup.state.settings.theme, 'light');
     assert.equal(backup.state.settings.apiKey, undefined, 'the key must never be in a backup');
     assert.equal(JSON.stringify(backup).includes('SECRET-KEY'), false);
     assert.equal(backup.tasks.length, 1);
     assert.equal(backup.reminders.length, 1);
     assert.equal(backup.plans.length, 1);
+  });
+
+  it('exports the default model when the state names a retired one', () => {
+    const backup = buildBackup({ state: { settings: { model: 'gemini-2.5-pro' }, conversations: [], activeId: null }, tasks: [], notes: [], reminders: [], plans: [] });
+    assert.equal(backup.state.settings.model, 'gemini-3.8-flash');
   });
 
   it('falls back to the current default model when the state has none', () => {

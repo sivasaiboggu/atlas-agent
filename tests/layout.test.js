@@ -7,6 +7,7 @@ import { describe, it } from 'node:test';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { MODELS } from '../src/gemini.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url)) + '/..';
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
@@ -113,7 +114,7 @@ describe('layout guards', () => {
     const ids = [
       'sidebar', 'scrim', 'menuBtn', 'closeSidebarBtn', 'wordmark',
       'homeBtn', 'newChatBtn', 'searchInput', 'chatList', 'settingsBtn', 'themeBtn',
-      'themeBtnLabel', 'keyState', 'modelSelect', 'copyLinkBtn',
+      'themeBtnLabel', 'keyState', 'modelLabel', 'copyLinkBtn',
       'crumbHome', 'crumbCurrent', 'paletteBtn',
       'traceToggleBtn', 'closeTraceBtn', 'traceRail', 'traceStatus', 'traceBody',
       'taskInput', 'addTaskBtn', 'taskList', 'taskCount',
@@ -125,7 +126,7 @@ describe('layout guards', () => {
       'slashMenu', 'attachBtn', 'fileInput', 'fileChip', 'fileChipName', 'fileChipRemove',
       'paletteModal', 'paletteInput', 'paletteList',
       'settingsModal', 'apiKeyInput', 'toggleKeyVisibility',
-      'settingsModelSelect', 'saveSettingsBtn', 'clearDataBtn',
+      'saveSettingsBtn', 'clearDataBtn',
       'exportBtn', 'importBtn', 'importInput',
       'noteModal', 'noteTitle', 'noteMeta', 'noteText',
       'deleteNoteBtn', 'closeNoteBtn', 'toast',
@@ -133,6 +134,18 @@ describe('layout guards', () => {
     for (const id of ids) {
       assert.ok(html.includes(`id="${id}"`), `missing element #${id}`);
     }
+  });
+
+  it('shows the one live model as a label, not a picker of dead models', () => {
+    // Only one model is live, so a picker would offer a choice that
+    // does not exist. The topbar and Settings both name it plainly.
+    assert.ok(html.includes('id="modelLabel"'), 'model label missing');
+    assert.ok(html.includes('Gemini 3.8 Flash'), 'model label does not name the live model');
+    assert.ok(!html.includes('id="modelSelect"'), 'dead model picker still in the page');
+    assert.ok(!html.includes('id="settingsModelSelect"'), 'dead settings model picker still in the page');
+    assert.ok(!/gemini-2\.5|gemini-2\.0/.test(html), 'retired model name still in the page');
+    assert.equal(MODELS.length, 1, 'more than one model offered');
+    assert.equal(MODELS[0].id, 'gemini-3.8-flash');
   });
 
   it('loads the app as a module and links the stylesheet', () => {

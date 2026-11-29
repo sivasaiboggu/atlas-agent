@@ -119,11 +119,11 @@ describe('persistence', () => {
     const conv = createConversation(state, 'Hello');
     addMessage(state, conv.id, 'user', 'Hello');
     state.settings.apiKey = 'AIza-test';
-    state.settings.model = 'gemini-2.0-flash';
+    state.settings.model = 'gemini-3.8-flash';
     assert.equal(saveState(storage, state), true);
     const loaded = loadState(storage);
     assert.equal(loaded.settings.apiKey, 'AIza-test');
-    assert.equal(loaded.settings.model, 'gemini-2.0-flash');
+    assert.equal(loaded.settings.model, 'gemini-3.8-flash');
     assert.equal(loaded.conversations.length, 1);
     assert.equal(loaded.conversations[0].messages[0].text, 'Hello');
     assert.equal(loaded.activeId, conv.id);
@@ -138,6 +138,17 @@ describe('persistence', () => {
   it('defaults to Gemini 3.8 Flash, the current Flash model', () => {
     assert.equal(DEFAULT_MODEL, 'gemini-3.8-flash');
     assert.equal(emptyState().settings.model, 'gemini-3.8-flash');
+  });
+
+  it('migrates a saved retired model to the default', () => {
+    const raw = JSON.stringify({
+      version: 1,
+      settings: { apiKey: '', model: 'gemini-2.5-flash', theme: 'dark' },
+      conversations: [],
+      activeId: null,
+    });
+    const loaded = loadState(memoryStorage(raw));
+    assert.equal(loaded.settings.model, DEFAULT_MODEL);
   });
 
   it('falls back to the default model for unknown model names', () => {

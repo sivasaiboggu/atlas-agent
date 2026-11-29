@@ -5,7 +5,7 @@
 // validates the file before touching anything; a bad file changes
 // nothing.
 
-import { DEFAULT_MODEL } from './store.js';
+import { DEFAULT_MODEL, MODELS } from './store.js';
 
 export const BACKUP_APP = 'atlas-agent';
 export const BACKUP_VERSION = 1;
@@ -17,7 +17,7 @@ export function buildBackup({ state, tasks, notes, reminders, plans }) {
     exportedAt: new Date().toISOString(),
     state: {
       settings: {
-        model: state?.settings?.model || DEFAULT_MODEL,
+        model: MODELS.includes(state?.settings?.model) ? state.settings.model : DEFAULT_MODEL,
         theme: state?.settings?.theme || 'dark',
       },
       conversations: Array.isArray(state?.conversations) ? state.conversations : [],

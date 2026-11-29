@@ -12,9 +12,6 @@
 export const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
 export const MODELS = [
   { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash' },
-  { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
-  { id: 'gemini-2.0-flash', label: 'Gemini 2.0 Flash' },
-  { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
 ];
 
 export function isValidModel(model) {
@@ -66,7 +63,7 @@ export async function errorFromResponse(res) {
     return new GeminiError('That API key looks wrong. Check it in Settings — get a free key at Google AI Studio.', 400, 'API_KEY_INVALID');
   }
   if (status === 404) {
-    return new GeminiError(`Google says this model is not available (${detail || 'not found'}). Try another model in the picker.`, 404, 'MODEL_NOT_FOUND');
+    return new GeminiError(`Google says this model is not available (${detail || 'not found'}). Check the model is enabled for your key in Google AI Studio, or try a new free key.`, 404, 'MODEL_NOT_FOUND');
   }
   if (status === 429) {
     return new GeminiError(`Google rate-limited the request (${detail || 'quota reached'}). Wait a minute and try again.`, 429, 'RATE_LIMITED');
@@ -138,7 +135,7 @@ function assertKeyAndModel(model, apiKey) {
     throw new GeminiError('No API key set. Add your free Gemini key in Settings.', 0, 'NO_KEY');
   }
   if (!isValidModel(model)) {
-    throw new GeminiError(`Unknown model "${model}". Pick one from the model picker.`, 0, 'BAD_MODEL');
+    throw new GeminiError(`Unknown model "${model}". This app only runs Gemini 3.8 Flash.`, 0, 'BAD_MODEL');
   }
 }
 

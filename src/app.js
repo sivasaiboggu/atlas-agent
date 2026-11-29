@@ -45,7 +45,6 @@ const els = {
   themeBtn: $('#themeBtn'),
   themeBtnLabel: $('#themeBtnLabel'),
   keyState: $('#keyState'),
-  modelSelect: $('#modelSelect'),
   copyLinkBtn: $('#copyLinkBtn'),
   traceToggleBtn: $('#traceToggleBtn'),
   closeTraceBtn: $('#closeTraceBtn'),
@@ -83,7 +82,6 @@ const els = {
   settingsModal: $('#settingsModal'),
   apiKeyInput: $('#apiKeyInput'),
   toggleKeyVisibility: $('#toggleKeyVisibility'),
-  settingsModelSelect: $('#settingsModelSelect'),
   saveSettingsBtn: $('#saveSettingsBtn'),
   clearDataBtn: $('#clearDataBtn'),
   exportBtn: $('#exportBtn'),
@@ -928,7 +926,7 @@ function messageNode(conv, msg, index, isLast) {
     err.appendChild(span);
     const retry = document.createElement('button');
     retry.type = 'button';
-    retry.textContent = 'Try another model';
+    retry.textContent = 'Check settings';
     retry.addEventListener('click', () => openSettings());
     err.appendChild(retry);
     wrap.appendChild(err);
@@ -1636,7 +1634,6 @@ function restoreBackup(data) {
   noteStore = createNoteStore(storage);
   reminderStore = createReminderStore(storage);
   planStore = createPlanStore(storage);
-  els.modelSelect.value = state.settings.model;
   applyTheme();
   renderKeyState();
   renderMissions();
@@ -1661,7 +1658,6 @@ function openSettings() {
   els.apiKeyInput.value = state.settings.apiKey || '';
   els.apiKeyInput.type = 'password';
   els.toggleKeyVisibility.textContent = 'Show';
-  els.settingsModelSelect.value = isValidModel(state.settings.model) ? state.settings.model : DEFAULT_MODEL;
   els.settingsModal.classList.add('open');
   setTimeout(() => els.apiKeyInput.focus(), 50);
 }
@@ -1671,10 +1667,7 @@ function closeSettings() {
 
 function saveSettings() {
   const key = els.apiKeyInput.value.trim();
-  const model = els.settingsModelSelect.value;
   state.settings.apiKey = key;
-  if (isValidModel(model)) state.settings.model = model;
-  els.modelSelect.value = state.settings.model;
   persist();
   renderKeyState();
   closeSettings();
@@ -1752,18 +1745,6 @@ els.settingsModal.addEventListener('click', (ev) => {
   if (ev.target === els.settingsModal) closeSettings();
 });
 els.themeBtn.addEventListener('click', toggleTheme);
-els.modelSelect.addEventListener('change', () => {
-  const model = els.modelSelect.value;
-  if (isValidModel(model)) {
-    state.settings.model = model;
-    persist();
-    renderKeyState();
-    showToast(`Model: ${modelLabel(model)}`);
-  }
-});
-els.settingsModelSelect.addEventListener('change', () => {
-  els.modelSelect.value = els.settingsModelSelect.value;
-});
 els.copyLinkBtn.addEventListener('click', async () => {
   const conv = getActive(state);
   if (!conv || conv.messages.length === 0) {
@@ -1896,7 +1877,6 @@ function init() {
   else if (!getActive(state) && state.conversations.length > 0) {
     state.activeId = sortConversations(state)[0].id;
   }
-  els.modelSelect.value = isValidModel(state.settings.model) ? state.settings.model : DEFAULT_MODEL;
   applyTheme();
   renderKeyState();
   renderMissions();

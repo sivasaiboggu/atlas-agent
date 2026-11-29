@@ -51,8 +51,8 @@ describe('buildRequestBody', () => {
 
 describe('streamUrl', () => {
   it('points at the v1beta streaming endpoint', () => {
-    const url = streamUrl('gemini-2.5-flash', 'KEY123');
-    assert.ok(url.startsWith('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse'));
+    const url = streamUrl('gemini-3.8-flash', 'KEY123');
+    assert.ok(url.startsWith('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse'));
     assert.ok(url.includes('key=KEY123'));
   });
 });
@@ -101,11 +101,11 @@ describe('errorFromResponse', () => {
     assert.match(err.message, /key looks wrong/);
   });
 
-  it('explains a missing model and suggests switching', async () => {
+  it('explains a missing model and points at the key', async () => {
     const err = await errorFromResponse(await errorFetch(404, { error: { message: 'models/gemini-9.9 is not found', status: 'NOT_FOUND' } })());
     assert.equal(err.status, 404);
     assert.equal(err.code, 'MODEL_NOT_FOUND');
-    assert.match(err.message, /Try another model/);
+    assert.match(err.message, /enabled for your key/);
   });
 
   it('explains rate limiting', async () => {
@@ -131,7 +131,7 @@ describe('streamReply', () => {
     const seen = [];
     let usage = null;
     const { text, usage: returned } = await streamReply({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3.8-flash',
       apiKey: 'KEY',
       history: [],
       userText: 'Hi',
@@ -148,7 +148,7 @@ describe('streamReply', () => {
   it('throws a plain GeminiError on a 404 instead of crashing', async () => {
     await assert.rejects(
       () => streamReply({
-        model: 'gemini-2.5-flash', apiKey: 'KEY', history: [], userText: 'Hi',
+        model: 'gemini-3.8-flash', apiKey: 'KEY', history: [], userText: 'Hi',
         fetchImpl: errorFetch(404, { error: { message: 'not found', status: 'NOT_FOUND' } }),
       }),
       (err) => err instanceof GeminiError && err.code === 'MODEL_NOT_FOUND',
@@ -157,7 +157,7 @@ describe('streamReply', () => {
 
   it('refuses to call the API without a key', async () => {
     await assert.rejects(
-      () => streamReply({ model: 'gemini-2.5-flash', apiKey: '  ', history: [], userText: 'Hi', fetchImpl: okFetch(sseStream([])) }),
+      () => streamReply({ model: 'gemini-3.8-flash', apiKey: '  ', history: [], userText: 'Hi', fetchImpl: okFetch(sseStream([])) }),
       (err) => err instanceof GeminiError && err.code === 'NO_KEY',
     );
   });
@@ -181,7 +181,7 @@ describe('streamReply', () => {
       return { ok: true, status: 200, body: sseStream([]) };
     };
     await assert.rejects(
-      () => streamReply({ model: 'gemini-2.5-flash', apiKey: 'KEY', history: [], userText: 'Hi', signal: controller.signal, fetchImpl }),
+      () => streamReply({ model: 'gemini-3.8-flash', apiKey: 'KEY', history: [], userText: 'Hi', signal: controller.signal, fetchImpl }),
       (err) => err.name === 'AbortError',
     );
   });
@@ -221,7 +221,7 @@ describe('streamGenerate', () => {
       'data: {"candidates":[{"content":{"parts":[{"text":"Checking."},{"functionCall":{"name":"get_weather","args":{"place":"Gooty"}}}]}}]}\n',
     ]);
     const out = await streamGenerate({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3.8-flash',
       apiKey: 'KEY',
       body: { contents: [] },
       fetchImpl: okFetch(stream),
@@ -232,7 +232,7 @@ describe('streamGenerate', () => {
 
   it('refuses to call the API without a key', async () => {
     await assert.rejects(
-      () => streamGenerate({ model: 'gemini-2.5-flash', apiKey: '', body: { contents: [] }, fetchImpl: okFetch(sseStream([])) }),
+      () => streamGenerate({ model: 'gemini-3.8-flash', apiKey: '', body: { contents: [] }, fetchImpl: okFetch(sseStream([])) }),
       (err) => err instanceof GeminiError && err.code === 'NO_KEY',
     );
   });
@@ -247,11 +247,11 @@ describe('formatUsage', () => {
 });
 
 describe('isValidModel', () => {
-  it('accepts the four shipped models only', () => {
+  it('accepts only the live model and rejects the retired names', () => {
     assert.equal(isValidModel('gemini-3.8-flash'), true);
-    assert.equal(isValidModel('gemini-2.5-flash'), true);
-    assert.equal(isValidModel('gemini-2.0-flash'), true);
-    assert.equal(isValidModel('gemini-2.5-pro'), true);
+    assert.equal(isValidModel('gemini-2.5-flash'), false);
+    assert.equal(isValidModel('gemini-2.0-flash'), false);
+    assert.equal(isValidModel('gemini-2.5-pro'), false);
     assert.equal(isValidModel('gpt-4'), false);
     assert.equal(isValidModel(''), false);
   });

@@ -55,7 +55,7 @@ describe('runAgent — one tool call then an answer', () => {
       return { ok: true, summary: 'Hyderabad: Partly cloudy, 31°C.', data: { place: 'Hyderabad', temperatureC: 31 } };
     };
     const out = await runAgent({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3.8-flash',
       apiKey: 'KEY',
       history: [],
       userText: "What's the weather in Hyderabad?",
@@ -76,7 +76,7 @@ describe('runAgent — one tool call then an answer', () => {
     ]);
     let toolCalls = 0;
     const out = await runAgent({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3.8-flash',
       apiKey: 'KEY',
       history: [],
       userText: 'What is the capital of France?',
@@ -95,7 +95,7 @@ describe('runAgent — one tool call then an answer', () => {
       { chunks: [sseData(textPart('Here it is.'))] },
     ]);
     await runAgent({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3.8-flash',
       apiKey: 'KEY',
       history: [],
       userText: 'Look it up',
@@ -112,7 +112,7 @@ describe('runAgent — one tool call then an answer', () => {
       { chunks: [sseData(textPart('That page blocked the read, so I cannot describe it.'))] },
     ]);
     const out = await runAgent({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3.8-flash',
       apiKey: 'KEY',
       history: [],
       userText: 'Read this page',
@@ -128,7 +128,7 @@ describe('runAgent — one tool call then an answer', () => {
       Array.from({ length: 10 }, () => ({ chunks: [sseData(callPart('calculate', { expression: '1+1' }))] })),
     );
     const out = await runAgent({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3.8-flash',
       apiKey: 'KEY',
       history: [],
       userText: 'Keep calculating',
@@ -143,7 +143,7 @@ describe('runAgent — one tool call then an answer', () => {
 
   it('refuses to run without a key', async () => {
     await assert.rejects(
-      () => runAgent({ model: 'gemini-2.5-flash', apiKey: '', history: [], userText: 'Hi', fetchImpl: scriptedFetch([]) }),
+      () => runAgent({ model: 'gemini-3.8-flash', apiKey: '', history: [], userText: 'Hi', fetchImpl: scriptedFetch([]) }),
       (err) => err instanceof GeminiError && err.code === 'NO_KEY',
     );
   });
@@ -153,7 +153,7 @@ describe('runAgent — one tool call then an answer', () => {
       { status: 400, body: { error: { message: 'API key not valid.', status: 'INVALID_ARGUMENT' } } },
     ]);
     await assert.rejects(
-      () => runAgent({ model: 'gemini-2.5-flash', apiKey: 'BAD', history: [], userText: 'Hi', fetchImpl }),
+      () => runAgent({ model: 'gemini-3.8-flash', apiKey: 'BAD', history: [], userText: 'Hi', fetchImpl }),
       (err) => err instanceof GeminiError && err.code === 'API_KEY_INVALID',
     );
   });
