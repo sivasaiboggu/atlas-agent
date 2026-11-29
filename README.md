@@ -1,14 +1,14 @@
 # Atlas
 
-A general-purpose everyday agent — job search, mail, web research, tasks,
+A general-purpose everyday agent: job search, mail, web research, tasks,
 notes, files, planning, maths, anything you ask. Dark-first mission
 console: near-black ink-blue canvas, one amber accent, a proper top bar
 with a breadcrumb and a search button, a sectioned sidebar (Home,
 missions, plans, reminders, notes, chats), and one wide centred chat
 column. The tool trace is an inline timeline under each answer, plus an
-overlay drawer on demand. Atlas opens on a Home overview — greeting,
+overlay drawer on demand. Atlas opens on a Home overview, greeting,
 today's open missions with progress, reminders, recent chats and notes,
-and quick actions — all real data, all clickable.
+and quick actions, all real data, all clickable.
 
 Atlas is not a chat clone. It runs a real tool loop: the model decides
 which tool to call, the app runs the tool in this browser, the real
@@ -43,57 +43,56 @@ That is the only thing needed. No account, no server, no payment.
 ## What works
 
 - **Agent loop with real tools** (`src/agent.js` + `src/tools.js`):
-  - `web_search` — Wikipedia first, DuckDuckGo fallback; real titles,
+  - `web_search`: Wikipedia first, DuckDuckGo fallback; real titles,
     extracts and links.
-  - `fetch_page` — reads a page's text (up to 8000 characters). When a
-    site blocks the read, the trace says so and gives the URL — content
+  - `fetch_page`: reads a page's text (up to 8000 characters). When a
+    site blocks the read, the trace says so and gives the URL. Content
     is never invented.
-  - `get_weather` — Open-Meteo, no key: geocodes the place, then the
+  - `get_weather`, Open-Meteo, no key: geocodes the place, then the
     current conditions.
-  - `tasks` — add, list, complete; saved in localStorage, shown in the
+  - `tasks`: add, list, complete; saved in localStorage, shown in the
     left rail. Adding the same open task twice is refused.
-  - `notes` — save, list, search; saved in localStorage, shown in the
+  - `notes`: save, list, search; saved in localStorage, shown in the
     left rail; click one to read it.
-  - `draft_email` — builds a Gmail compose link with to/subject/body
-    filled in and opens it. **The app cannot send mail by itself** —
-    the draft is reviewed and sent from Gmail, and the app says so.
-  - `calculate` — arithmetic with a small safe parser (no `eval`).
-  - `read_file` — reads a text file you attach with the paperclip
+  - `draft_email`: builds a Gmail compose link with to/subject/body
+    filled in and opens it. **The app cannot send mail by itself**. The draft is reviewed and sent from Gmail, and the app says so.
+  - `calculate`: arithmetic with a small safe parser (no `eval`).
+  - `read_file`: reads a text file you attach with the paperclip
     button (.txt, .md, .csv, .json, .log, up to 20000 characters) and
     answers questions about it.
-- **Live trace** — every turn shows the plan, each tool call with its
+- **Live trace**: every turn shows the plan, each tool call with its
   arguments, the real result, and the final answer. Collapsible per
   message, and live in the inline timeline while Atlas works; the
   drawer (Trace button, top right) shows the last turn's full trace.
-- **Mission plans** — when a request needs several tools, the answer
+- **Mission plans**: when a request needs several tools, the answer
   carries a numbered plan card and each step is checked off as its
   tool runs (done, running, failed). Plans persist in the left rail
   with progress (e.g. 2 of 4); clicking one opens its chat. The plan
-  is driven by the real tool loop — a step only ticks when its tool
+  is driven by the real tool loop. A step only ticks when its tool
   actually ran.
-- **Command palette** — `Ctrl/⌘ K` (or the Search button): fuzzy search
+- **Command palette**, `Ctrl/⌘ K` (or the Search button): fuzzy search
   across chats, tasks, notes and tools, with counts per group; arrow
   keys to move, Enter to jump or run, Esc to close. Actions in the
   list: new chat, go home, settings, switch theme, back up data, and
   the common prompts.
-- **Slash commands** — type `/` in the composer for a menu: `/search`,
+- **Slash commands**, type `/` in the composer for a menu: `/search`,
   `/mail`, `/task`, `/note`, `/weather`, `/calc`, `/file`. Choosing one
   fills in the right tool call; `/file` opens the file picker.
-- **Voice input** — the microphone button dictates into the composer
+- **Voice input**, the microphone button dictates into the composer
   through the browser's Web Speech API. When the browser does not
   support it, the app says so plainly instead of pretending.
-- **Reminders** — type "remind me to … at …" in plain words ("remind me
+- **Reminders**: type "remind me to … at …" in plain words ("remind me
   to call the bank at 6pm", "in 20 minutes", "tomorrow at 9am"). The
   reminder is stored in localStorage, listed in the left rail and on
   Home, and fires a browser Notification when it is due. **Reminders
-  only fire while Atlas is open in a tab** — a static page cannot wake
+  only fire while Atlas is open in a tab**. A static page cannot wake
   itself, and the app says that in the sidebar and in Settings.
-- **Search everywhere** — the sidebar box searches chat titles and
+- **Search everywhere**, the sidebar box searches chat titles and
   message text, tasks and notes, with grouped results and counts.
-- **Drag-and-drop file attach** — drop a file onto the composer (or use
+- **Drag-and-drop file attach**: drop a file onto the composer (or use
   the paperclip); the file chip shows the attached file and the
   `read_file` tool reads it.
-- **Export / import** — Settings → "Back up data" downloads a JSON
+- **Export / import**: Settings → "Back up data" downloads a JSON
   backup of chats, tasks, notes, plans, reminders and settings. The
   backup never includes the API key. "Restore from backup" (two-step
   confirm) replaces all local data with the file's contents.
@@ -110,9 +109,10 @@ That is the only thing needed. No account, no server, no payment.
 - **Sidebar history**: new chat, rename (inline), delete (two-step
   confirm), search across titles and message text. Everything persists
   in localStorage.
-- **Model picker**: Gemini 3.8 Flash (default — Google's current Flash model, built for agents), Gemini 2.5 Flash, Gemini 2.0 Flash, Gemini 2.5 Pro. If a model is unavailable for your key, or the key is
-  wrong, or quota is hit, the app shows Google's real error in plain
-  words — it never invents an answer.
+- **Model**: Gemini 3.8 Flash, Google's current Flash model, built for
+  agents and the only one offered. If the model is unavailable for your
+  key, or the key is wrong, or quota is hit, the app shows Google's real
+  error in plain words and never invents an answer.
 - **Quick actions**: Search the web, Draft a mail, What's the weather,
   Plan my day, Summarise a file, Manage tasks.
 - **Keyboard**: `Ctrl/⌘ K` command palette, `Ctrl/⌘ ⇧ K` new chat,
@@ -121,7 +121,7 @@ That is the only thing needed. No account, no server, no payment.
 - **Dark first, light mode too**, same quality both ways. Mobile drawer
   sidebar at 390px; the trace rail becomes an overlay below 1200px.
 - **Motion, restrained**: messages and trace steps fade in (200ms),
-  rails slide (200ms), buttons press (150ms) — transform/opacity only,
+  rails slide (200ms), buttons press (150ms), transform/opacity only,
   and `prefers-reduced-motion` turns it all off.
 - **No AI-slop tells**: no sparkle emoji, no gradient orbs, no
   "seamless / supercharge / elevate" copy. Plain human words throughout.
@@ -159,7 +159,7 @@ npm test          # node --test tests/*.test.js
 node scripts/smoke.mjs   # headless-Chrome smoke test of the new features
 ```
 
-**179 tests, 179 pass, 0 fail** — markdown (escaping, code blocks, lists,
+**182 tests, 182 pass, 0 fail**: markdown (escaping, code blocks, lists,
 links), store (CRUD, search, persistence round-trip, corrupt storage,
 default model is Gemini 3.8 Flash),
 Gemini client (SSE parsing incl. split chunks and functionCall parts,
@@ -186,22 +186,21 @@ and final results), backup (build excludes the API key, validate
 rejects bad files, round-trip restores everything).
 
 One real bug was found and fixed during verification: notes created in
-the same millisecond sorted in insertion order instead of newest-first —
-the sort now breaks ties by insertion order.
+the same millisecond sorted in insertion order instead of newest-first. The sort now breaks ties by insertion order.
 
 ## Screenshots
 
 All rendered in headless Chrome over `file://`, zero horizontal overflow
 at 1280px and 390px (measured in the shot script, `overflowX: false`):
 
-- `screenshots/desktop-home.png` — Home overview, dark
-- `screenshots/desktop-chat.png` — agent turn with plan card and weather tool trace, dark
-- `screenshots/desktop-light-chat.png` — same turn, light
-- `screenshots/mobile-home.png` — Home, 390px
-- `screenshots/mobile-chat.png` — agent turn, 390px
-- `screenshots/mobile-light-chat.png` — agent turn, light, 390px
-- `screenshots/command-palette-open.png` — palette open, query "rust", grouped results
-- `screenshots/trace-drawer-open.png` — trace drawer open on the same turn
+- `screenshots/desktop-home.png`: Home overview, dark
+- `screenshots/desktop-chat.png`: agent turn with plan card and weather tool trace, dark
+- `screenshots/desktop-light-chat.png`: same turn, light
+- `screenshots/mobile-home.png`: Home, 390px
+- `screenshots/mobile-chat.png`: agent turn, 390px
+- `screenshots/mobile-light-chat.png`: agent turn, light, 390px
+- `screenshots/command-palette-open.png`: palette open, query "rust", grouped results
+- `screenshots/trace-drawer-open.png`: trace drawer open on the same turn
 
 The chat screenshots use a sample conversation seeded by the shot script
 only (titled "Sample chat"); the app itself contains no sample data. The
@@ -221,14 +220,15 @@ for the same reason.
 ## Honest limits
 
 - **No key is bundled.** Without your free Gemini key, the app cannot
-  chat — by design. It never shows a canned "demo" answer as if it were
+  chat, by design. It never shows a canned "demo" answer as if it were
   real.
-- **Model names were verified against Google AI Studio's docs**
-  (`gemini-3.8-flash` is the current Flash model and the default;
-  `gemini-2.5-flash`, `gemini-2.0-flash`, `gemini-2.5-pro` kept as
-  fallbacks), but live availability depends on your key and quota. A
-  404 surfaces as a plain "try another model" message. No live call
-  was made from this machine (no key exists here).
+- **The model is `gemini-3.8-flash`, Google's current Flash model.**
+  The older Flash and Pro names (`gemini-2.5-flash`, `gemini-2.0-flash`,
+  `gemini-2.5-pro`) are retired and no longer offered, and a saved
+  setting or backup naming one of them falls back to the current model.
+  Live availability still depends on your key and quota. A 404 surfaces
+  as a plain message telling you to check the key. No live call was made
+  from this machine (no key exists here).
 - **The key lives in the browser.** It is sent to Google's API with each
   request (that is how client-side Gemini apps work). Do not paste a key
   you use for anything else; a free AI Studio key is the right one.
@@ -258,11 +258,11 @@ for the same reason.
 - **Fonts come from Google Fonts** (Inter + JetBrains Mono). Offline they
   fall back to system fonts; everything still works.
 - **Pushed to GitHub** (`sivasaiboggu/atlas-agent`, `main`). Pages is not
-  enabled yet — Siva must enable it in Settings → Pages.
+  enabled yet, Siva must enable it in Settings → Pages.
 
 ## Launch checklist
 
-- [x] Tests 179/179 green (+ 11 headless-Chrome smoke checks green)
+- [x] Tests 182/182 green (+ 11 headless-Chrome smoke checks green)
 - [x] Desktop 1280px + mobile 390px, zero overflow, eyeballed
 - [x] Dark + light, same quality
 - [x] Copy guard clean (no emoji, no clichés, no Grok/study framing)
@@ -273,11 +273,11 @@ for the same reason.
 
 ## Risks
 
-- Google may rename or retire a model — the picker then shows the real
+- Google may rename or retire a model. The app then shows the real
   404 and the fix is a one-line model-list change.
 - Free-tier quota (429) is per key; heavy use needs a paid key or waits.
 - Popup blockers can stop the Gmail compose tab from opening on a tool
-  call — the trace always carries an "Open in Gmail" link as the
+  call, the trace always carries an "Open in Gmail" link as the
   fallback, so the draft is never lost.
 
 ## Top 10 v2 ideas
