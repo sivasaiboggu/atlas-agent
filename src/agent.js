@@ -10,6 +10,10 @@ import { TOOL_DECLARATIONS, executeTool } from './tools.js';
 
 export const MAX_AGENT_TURNS = 6;
 
+// The model only ever sees the latest turns. Long chats would
+// otherwise send the whole history on every turn.
+export const MAX_HISTORY_MESSAGES = 20;
+
 export const SYSTEM_INSTRUCTION =
   'You are Atlas, a general-purpose everyday agent. You help with anything the user asks: ' +
   'job search, mail, web research, tasks, notes, files, planning, maths, and general questions. ' +
@@ -26,7 +30,8 @@ export const SYSTEM_INSTRUCTION =
 // sees its own calls and their results.
 export function buildAgentContents(history, userText) {
   const contents = [];
-  for (const m of history || []) {
+  const recent = (history || []).slice(-MAX_HISTORY_MESSAGES);
+  for (const m of recent) {
     if (m.role === 'user') {
       contents.push({ role: 'user', parts: [{ text: m.text }] });
     } else if (m.role === 'assistant') {
@@ -91,6 +96,12 @@ export async function runAgent({
   let turns = 0;
 
   for (;;) {
+    // Enforce the limit before the next model call, so a turn past
+    // the limit never costs a call whose tool calls are thrown away.
+    if (turns >= maxTurns) {
+      finalText = `I stopped after ${maxTurns} tool step${maxTurns === 1 ? '' : 's'} without a final answer. The results above are real. Ask again and I will pick up from them.`;
+      break;
+    }
     const body = {
       contents,
       systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
@@ -113,10 +124,6 @@ export async function runAgent({
       break;
     }
     if (turn.text) onEvent({ type: 'plan', text: turn.text });
-    if (turns >= maxTurns) {
-      finalText = turn.text || 'I stopped after six tool steps without a final answer. The results above are real — ask again and I will pick up from them.';
-      break;
-    }
     turns += 1;
 
     const modelParts = [];

@@ -127,17 +127,20 @@ describe('runAgent — one tool call then an answer', () => {
     const fetchImpl = scriptedFetch(
       Array.from({ length: 10 }, () => ({ chunks: [sseData(callPart('calculate', { expression: '1+1' }))] })),
     );
+    let modelCalls = 0;
+    const countingFetch = async (...args) => { modelCalls += 1; return fetchImpl(...args); };
     const out = await runAgent({
       model: 'gemini-3.8-flash',
       apiKey: 'KEY',
       history: [],
       userText: 'Keep calculating',
       executor: async () => ({ ok: true, summary: '1+1 = 2', data: { result: 2 } }),
-      fetchImpl,
+      fetchImpl: countingFetch,
       maxTurns: 2,
     });
     assert.equal(out.trace.length, 2);
-    assert.match(out.text, /stopped after/);
+    assert.equal(modelCalls, 2, 'the turn past the limit must never be called');
+    assert.match(out.text, /stopped after 2 tool steps/);
     assert.ok(out.text.length > 0);
   });
 
@@ -185,6 +188,15 @@ describe('buildAgentContents', () => {
       { role: 'user', parts: [{ text: 'Hi' }] },
       { role: 'user', parts: [{ text: 'Hello' }] },
     ]);
+  });
+
+  it('caps long history at the latest turns so token use stays bounded', () => {
+    const history = [];
+    for (let i = 0; i < 30; i += 1) history.push({ role: 'user', text: `message ${i}` });
+    const contents = buildAgentContents(history, 'latest question');
+    assert.equal(contents.length, 21, 'latest 20 history messages plus the new question');
+    assert.equal(contents[0].parts[0].text, 'message 10');
+    assert.equal(contents[contents.length - 1].parts[0].text, 'latest question');
   });
 });
 

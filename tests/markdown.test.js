@@ -2,7 +2,7 @@
 // Run: npm test (node --test tests/*.test.js)
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { renderMarkdown, escapeHtml, extractCodeBlocks, getCodeBlockById } from '../src/markdown.js';
+import { renderMarkdown, escapeHtml, extractCodeBlocks, getCodeBlockById, codeBlockHtml } from '../src/markdown.js';
 
 describe('escapeHtml', () => {
   it('escapes markup so model output can never inject HTML', () => {
@@ -45,6 +45,15 @@ describe('renderMarkdown', () => {
     assert.ok(renderMarkdown('### Sub').includes('<h3>Sub</h3>'));
   });
 
+  it('keeps the text after a heading when no blank line separates them', () => {
+    const out = renderMarkdown('# Title\nSome text here');
+    assert.ok(out.includes('<h1>Title</h1>'), 'heading missing');
+    assert.ok(out.includes('Some text here'), 'text after the heading was dropped');
+    const list = renderMarkdown('## Steps\n- one\n- two');
+    assert.ok(list.includes('<h2>Steps</h2>'), 'heading missing');
+    assert.ok(list.includes('<li>one</li>'), 'list after the heading was dropped');
+  });
+
   it('renders unordered and ordered lists', () => {
     const ul = renderMarkdown('- one\n- two\n- three');
     assert.ok(ul.includes('<ul>') && ul.includes('<li>one</li>') && ul.includes('<li>three</li>'));
@@ -79,6 +88,17 @@ describe('renderMarkdown', () => {
     assert.equal(blocks.length, 1);
     assert.equal(getCodeBlockById(blocks, 0).code, 'const a = 1;');
     assert.equal(getCodeBlockById(blocks, 99), null);
+  });
+
+  it('builds every code block from the one builder, icon included', () => {
+    const { blocks } = extractCodeBlocks('```js\nconst a = 1;\n```');
+    const built = codeBlockHtml(blocks[0]);
+    assert.ok(built.includes('class="code-block"'));
+    assert.ok(built.includes('<span>js</span>'));
+    assert.ok(built.includes('data-copy-code="0"'));
+    assert.ok(built.includes('<svg'), 'copy button lost its icon');
+    assert.ok(built.includes('Copy'));
+    assert.ok(renderMarkdown('```js\nconst a = 1;\n```').includes(built), 'rendered block drifted from the builder');
   });
 
   it('handles an unclosed fence without crashing', () => {

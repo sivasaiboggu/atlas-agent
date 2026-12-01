@@ -1,10 +1,10 @@
-// Atlas — tests for the Gemini streaming client (plain chat + agent loop).
+// Atlas — tests for the Gemini streaming client (agent loop).
 // Run: npm test (node --test tests/*.test.js)
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  buildRequestBody, streamUrl, parseSseChunk, errorFromResponse,
-  streamReply, streamGenerate, formatUsage, isValidModel, GeminiError,
+  streamUrl, parseSseChunk, errorFromResponse,
+  streamGenerate, formatUsage, isValidModel, GeminiError,
 } from '../src/gemini.js';
 
 function sseStream(chunks) {
@@ -28,26 +28,6 @@ function errorFetch(status, errorBody) {
     json: async () => errorBody,
   });
 }
-
-describe('buildRequestBody', () => {
-  it('maps assistant history to the model role and appends the new question', () => {
-    const body = buildRequestBody(
-      [{ role: 'user', text: 'Hi' }, { role: 'assistant', text: 'Hello' }],
-      'And now?',
-    );
-    assert.deepEqual(body.contents, [
-      { role: 'user', parts: [{ text: 'Hi' }] },
-      { role: 'model', parts: [{ text: 'Hello' }] },
-      { role: 'user', parts: [{ text: 'And now?' }] },
-    ]);
-    assert.equal(body.generationConfig.temperature, 0.7);
-  });
-
-  it('drops error-only entries from history', () => {
-    const body = buildRequestBody([{ role: 'system', text: 'x' }], 'Hi');
-    assert.deepEqual(body.contents, [{ role: 'user', parts: [{ text: 'Hi' }] }]);
-  });
-});
 
 describe('streamUrl', () => {
   it('points at the v1beta streaming endpoint', () => {
@@ -122,7 +102,7 @@ describe('errorFromResponse', () => {
   });
 });
 
-describe('streamReply', () => {
+describe('streamGenerate — errors and aborts', () => {
   it('streams text and calls onToken with the running total', async () => {
     const stream = sseStream([
       'data: {"candidates":[{"content":{"parts":[{"text":"Hello "}]}}]}\n',
@@ -130,11 +110,10 @@ describe('streamReply', () => {
     ]);
     const seen = [];
     let usage = null;
-    const { text, usage: returned } = await streamReply({
+    const { text, usage: returned } = await streamGenerate({
       model: 'gemini-3.8-flash',
       apiKey: 'KEY',
-      history: [],
-      userText: 'Hi',
+      body: { contents: [] },
       fetchImpl: okFetch(stream),
       onToken: (t) => seen.push(t),
       onUsage: (u) => { usage = u; },
@@ -147,8 +126,8 @@ describe('streamReply', () => {
 
   it('throws a plain GeminiError on a 404 instead of crashing', async () => {
     await assert.rejects(
-      () => streamReply({
-        model: 'gemini-3.8-flash', apiKey: 'KEY', history: [], userText: 'Hi',
+      () => streamGenerate({
+        model: 'gemini-3.8-flash', apiKey: 'KEY', body: { contents: [] },
         fetchImpl: errorFetch(404, { error: { message: 'not found', status: 'NOT_FOUND' } }),
       }),
       (err) => err instanceof GeminiError && err.code === 'MODEL_NOT_FOUND',
@@ -157,14 +136,14 @@ describe('streamReply', () => {
 
   it('refuses to call the API without a key', async () => {
     await assert.rejects(
-      () => streamReply({ model: 'gemini-3.8-flash', apiKey: '  ', history: [], userText: 'Hi', fetchImpl: okFetch(sseStream([])) }),
+      () => streamGenerate({ model: 'gemini-3.8-flash', apiKey: '  ', body: { contents: [] }, fetchImpl: okFetch(sseStream([])) }),
       (err) => err instanceof GeminiError && err.code === 'NO_KEY',
     );
   });
 
   it('refuses an unknown model name', async () => {
     await assert.rejects(
-      () => streamReply({ model: 'gemini-9.9', apiKey: 'KEY', history: [], userText: 'Hi', fetchImpl: okFetch(sseStream([])) }),
+      () => streamGenerate({ model: 'gemini-9.9', apiKey: 'KEY', body: { contents: [] }, fetchImpl: okFetch(sseStream([])) }),
       (err) => err instanceof GeminiError && err.code === 'BAD_MODEL',
     );
   });
@@ -181,7 +160,7 @@ describe('streamReply', () => {
       return { ok: true, status: 200, body: sseStream([]) };
     };
     await assert.rejects(
-      () => streamReply({ model: 'gemini-3.8-flash', apiKey: 'KEY', history: [], userText: 'Hi', signal: controller.signal, fetchImpl }),
+      () => streamGenerate({ model: 'gemini-3.8-flash', apiKey: 'KEY', body: { contents: [] }, signal: controller.signal, fetchImpl }),
       (err) => err.name === 'AbortError',
     );
   });
@@ -240,7 +219,7 @@ describe('streamGenerate', () => {
 
 describe('formatUsage', () => {
   it('formats token counts, or empty when unknown', () => {
-    assert.equal(formatUsage({ prompt: 10, candidates: 5, total: 15 }), '10 in · 5 out · 15 tokens');
+    assert.equal(formatUsage({ prompt: 10, candidates: 5, total: 15 }), '10 in, 5 out, 15 tokens');
     assert.equal(formatUsage(null), '');
     assert.equal(formatUsage({}), '');
   });

@@ -23,7 +23,7 @@ describe('slash commands', () => {
     const built = Object.fromEntries(SLASH_COMMANDS.map((c) => [c.name, c.build('X')]));
     assert.equal(built.mail, 'Draft a mail to X');
     assert.equal(built.task, 'Add a task: X');
-    assert.equal(built.note, 'Save a note titled "X"');
+    assert.equal(built.note, 'Save a note titled "X" with the text: ');
     assert.equal(built.weather, "What's the weather in X");
     assert.equal(built.calc, 'Calculate X');
     assert.equal(built.file, 'Summarise the attached file');
@@ -149,6 +149,20 @@ describe('backup and restore', () => {
     assert.equal(parseBackup(JSON.stringify({ app: BACKUP_APP, version: 1, state: { conversations: [] }, tasks: 'nope' })).ok, false);
     assert.equal(validateBackup(null).ok, false);
     assert.equal(validateBackup([]).ok, false);
+  });
+
+  it('rejects a backup whose entries are malformed', () => {
+    const badChat = { app: BACKUP_APP, version: 1, state: { conversations: [{ id: 'c1' }] }, tasks: [], notes: [], reminders: [], plans: [] };
+    assert.equal(validateBackup(badChat).ok, false);
+    assert.match(validateBackup(badChat).error, /bad chat entry/);
+    const badTask = { app: BACKUP_APP, version: 1, state: { conversations: [] }, tasks: [{ id: 't1' }], notes: [], reminders: [], plans: [] };
+    assert.equal(validateBackup(badTask).ok, false);
+    const badNote = { app: BACKUP_APP, version: 1, state: { conversations: [] }, tasks: [], notes: [{ id: 'n1', title: 'x' }], reminders: [], plans: [] };
+    assert.equal(validateBackup(badNote).ok, false);
+    const badPlan = { app: BACKUP_APP, version: 1, state: { conversations: [] }, tasks: [], notes: [], reminders: [], plans: [{ id: 'p1', title: 'x', steps: [{ label: 'step' }] }] };
+    assert.equal(validateBackup(badPlan).ok, false);
+    const good = { app: BACKUP_APP, version: 1, state: { conversations: [{ id: 'c1', title: 'Chat', messages: [{ role: 'user', text: 'hi' }] }] }, tasks: [{ id: 't1', title: 'Task', done: false }], notes: [], reminders: [], plans: [] };
+    assert.equal(validateBackup(good).ok, true);
   });
 
   it('tolerates missing optional sections', () => {

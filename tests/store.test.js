@@ -162,6 +162,28 @@ describe('persistence', () => {
     assert.equal(loaded.settings.model, DEFAULT_MODEL);
   });
 
+  it('drops malformed conversations on load instead of crashing search', () => {
+    const raw = JSON.stringify({
+      version: 1,
+      settings: { apiKey: 42, model: 'gemini-3.8-flash', theme: 'dark' },
+      conversations: [
+        { id: 'c1', title: 'Good chat', messages: [{ role: 'user', text: 'hello' }] },
+        { title: 'No id, no messages' },
+        { id: 'c2' },
+        'not an object',
+      ],
+      activeId: 'missing-id',
+    });
+    const state = loadState(memoryStorage(raw));
+    assert.equal(state.conversations.length, 2);
+    assert.equal(state.conversations[1].title, 'New chat');
+    assert.deepEqual(state.conversations[1].messages, []);
+    assert.equal(state.settings.apiKey, '');
+    assert.equal(state.activeId, 'c1', 'active id falls back to a conversation that exists');
+    assert.equal(searchConversations(state, 'hello').length, 1);
+    assert.equal(searchConversations(state, 'nothing').length, 0);
+  });
+
   it('clears storage and returns a fresh state', () => {
     const storage = memoryStorage();
     const state = emptyState();

@@ -53,6 +53,14 @@ describe('task store', () => {
     assert.equal(store.list().length, 0);
   });
 
+  it('drops malformed tasks and notes on load', () => {
+    const storage = memoryStorage();
+    storage.setItem(TASKS_KEY, JSON.stringify([{ id: 't1', title: 'Good', done: false }, { title: 'No id' }, 'junk']));
+    storage.setItem(NOTES_KEY, JSON.stringify([{ id: 'n1', title: 'Good', text: 'body' }, { id: 'n2', title: 'No text' }]));
+    assert.equal(createTaskStore(storage).list().length, 1);
+    assert.equal(createNoteStore(storage).list().length, 1);
+  });
+
   it('round-trips through storage', () => {
     const storage = memoryStorage();
     const store = createTaskStore(storage);
@@ -99,6 +107,15 @@ describe('note store', () => {
     assert.equal(store.get('nope'), null);
     assert.equal(store.remove(note.id), true);
     assert.equal(store.list().length, 0);
+  });
+
+  it('says when a note was cut at the 20000 character cap', () => {
+    const store = createNoteStore(memoryStorage());
+    const long = store.add('Long', 'x'.repeat(20050));
+    assert.equal(long.text.length, 20000);
+    assert.equal(long.truncated, true);
+    const short = store.add('Short', 'small note');
+    assert.equal(short.truncated, false);
   });
 
   it('round-trips through storage', () => {

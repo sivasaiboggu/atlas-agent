@@ -38,12 +38,51 @@ describe('plan store', () => {
     assert.equal(plan.steps.length, 0);
     const s1 = store.addStep(plan.id, 'Weather in Hyderabad', 'get_weather');
     const s2 = store.addStep(plan.id, 'Draft a mail to a@b.com', 'draft_email');
-    assert.deepEqual(planProgress(plan), { done: 0, total: 2 });
+    assert.deepEqual(planProgress(plan), { done: 0, failed: 0, total: 2 });
     store.setStepStatus(plan.id, s1.id, 'running');
     store.setStepStatus(plan.id, s1.id, 'done');
     store.setStepStatus(plan.id, s2.id, 'failed');
-    assert.deepEqual(planProgress(store.get(plan.id)), { done: 2, total: 2 });
+    assert.deepEqual(planProgress(store.get(plan.id)), { done: 1, failed: 1, total: 2 });
     assert.equal(store.get(plan.id).steps[1].status, 'failed');
+  });
+
+  it('counts only done steps as done, and failed ones separately', () => {
+    const store = createPlanStore(memoryStorage());
+    const plan = store.create({ title: 'Mixed' });
+    const s1 = store.addStep(plan.id, 'One', 'calculate');
+    const s2 = store.addStep(plan.id, 'Two', 'calculate');
+    store.addStep(plan.id, 'Three', 'calculate');
+    store.setStepStatus(plan.id, s1.id, 'done');
+    store.setStepStatus(plan.id, s2.id, 'failed');
+    assert.deepEqual(planProgress(store.get(plan.id)), { done: 1, failed: 1, total: 3 });
+  });
+
+  it('removes plans with their chat, and drops orphans on load', () => {
+    const store = createPlanStore(memoryStorage());
+    const a = store.create({ title: 'Chat one', chatId: 'c1', msgIndex: 1 });
+    const b = store.create({ title: 'Chat two', chatId: 'c2', msgIndex: 1 });
+    const free = store.create({ title: 'No chat' });
+    assert.equal(store.removeForChat('c1'), 1);
+    assert.equal(store.list().length, 2);
+    assert.equal(store.removeForChat('c1'), 0);
+    assert.equal(store.removeOrphans(['c2']), 0, 'chatless plans are kept');
+    assert.equal(store.removeOrphans([]), 1, 'the c2 plan is an orphan now');
+    assert.equal(store.list()[0].id, free.id);
+  });
+
+  it('unbinds a plan from a regenerated message', () => {
+    const store = createPlanStore(memoryStorage());
+    const plan = store.create({ title: 'Weather', chatId: 'c1', msgIndex: 3 });
+    assert.equal(store.clearMsgIndexForChat('c1', 2), true);
+    assert.equal(store.get(plan.id).msgIndex, null);
+    assert.equal(store.clearMsgIndexForChat('c1', 2), false);
+  });
+
+  it('drops malformed plans on load', () => {
+    const storage = memoryStorage({ [PLANS_KEY]: JSON.stringify([{ id: 'p1', title: 'Good', steps: [] }, { title: 'No id' }, 'junk']) });
+    const store = createPlanStore(storage);
+    assert.equal(store.list().length, 1);
+    assert.equal(store.list()[0].id, 'p1');
   });
 
   it('lists newest first and removes plans', () => {

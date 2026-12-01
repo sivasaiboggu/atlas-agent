@@ -9,7 +9,7 @@ import {
   createConversation, getConversation,
   getActive, setActive, addMessage, renameConversation,
   deleteConversation, sortConversations,
-  loadState, saveState, clearState,
+  loadState, saveState, clearState, sanitizeConversations,
 } from './store.js';
 import { isValidModel, modelLabel, formatUsage, GeminiError } from './gemini.js';
 import { runAgent } from './agent.js';
@@ -17,7 +17,7 @@ import { executeTool } from './tools.js';
 import { createTaskStore, createNoteStore, TASKS_KEY, NOTES_KEY } from './work.js';
 import { createReminderStore, parseReminder, formatReminderTime, REMINDERS_KEY } from './reminders.js';
 import { createPlanStore, planStepLabel, planProgress, PLANS_KEY } from './plans.js';
-import { searchAll } from './search.js';
+import { searchAll, groupLabel } from './search.js';
 import { parseSlash, matchSlashCommands } from './slash.js';
 import { buildPaletteItems, flattenPalette, moveSelection } from './palette.js';
 import { createVoiceInput } from './voice.js';
@@ -187,7 +187,7 @@ function applyTheme() {
 function renderKeyState() {
   const key = (state.settings.apiKey || '').trim();
   if (key) {
-    els.keyState.textContent = `Key saved · ${modelLabel(state.settings.model)}`;
+    els.keyState.textContent = `Key saved, ${modelLabel(state.settings.model)}`;
     els.keyState.classList.add('ok');
   } else {
     els.keyState.textContent = 'No API key set';
@@ -260,7 +260,7 @@ function renderHome() {
   if (tasks.length) {
     const bar = el('div', 'progress-bar');
     const fill = el('div', 'progress-fill');
-    fill.style.width = `${Math.round((doneCount / tasks.length) * 100)}%`;
+    fill.style.transform = `scaleX(${tasks.length ? doneCount / tasks.length : 0})`;
     bar.appendChild(fill);
     today.appendChild(bar);
   }
@@ -294,9 +294,20 @@ function renderHome() {
       dismiss.type = 'button';
       dismiss.setAttribute('aria-label', `Dismiss reminder "${r.what}"`);
       dismiss.addEventListener('click', () => {
-        reminderStore.remove(r.id);
-        renderReminders();
-        renderHome();
+        if (dismiss.dataset.armed) {
+          reminderStore.remove(r.id);
+          renderReminders();
+          renderHome();
+        } else {
+          dismiss.dataset.armed = '1';
+          dismiss.textContent = 'Delete?';
+          dismiss.classList.add('confirm-delete');
+          setTimeout(() => {
+            dismiss.dataset.armed = '';
+            dismiss.textContent = '×';
+            dismiss.classList.remove('confirm-delete');
+          }, 3000);
+        }
       });
       row.appendChild(dismiss);
       section.appendChild(row);
@@ -395,8 +406,20 @@ function renderMissions() {
     remove.textContent = '×';
     remove.setAttribute('aria-label', `Remove "${task.title}"`);
     remove.addEventListener('click', () => {
-      taskStore.remove(task.id);
-      renderMissions();
+      if (remove.dataset.armed) {
+        taskStore.remove(task.id);
+        renderMissions();
+        if (view === 'home') renderHome();
+      } else {
+        remove.dataset.armed = '1';
+        remove.textContent = 'Delete?';
+        remove.classList.add('confirm-delete');
+        setTimeout(() => {
+          remove.dataset.armed = '';
+          remove.textContent = '×';
+          remove.classList.remove('confirm-delete');
+        }, 3000);
+      }
     });
     li.appendChild(remove);
     els.taskList.appendChild(li);
@@ -431,8 +454,9 @@ function renderPlans() {
   els.plansEmpty.hidden = plans.length > 0;
   els.planList.innerHTML = '';
   for (const plan of plans) {
-    const { done, total } = planProgress(plan);
+    const { done, failed, total } = planProgress(plan);
     const li = document.createElement('li');
+    li.className = 'plan-row';
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'plan-item';
@@ -442,7 +466,7 @@ function renderPlans() {
     btn.appendChild(title);
     const meta = document.createElement('span');
     meta.className = 'plan-item-meta';
-    meta.textContent = total ? `${done} of ${total} done` : 'No steps yet';
+    meta.textContent = total ? `${done} of ${total} done${failed ? `, ${failed} failed` : ''}` : 'No steps yet';
     btn.appendChild(meta);
     if (total) {
       const bar = document.createElement('span');
@@ -459,9 +483,34 @@ function renderPlans() {
         persist();
         renderSidebar();
         showView('chat');
+      } else if (plan.chatId) {
+        planStore.remove(plan.id);
+        renderPlans();
+        showToast('That chat is gone, so the plan was removed');
       }
     });
     li.appendChild(btn);
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'plan-remove';
+    remove.textContent = '×';
+    remove.setAttribute('aria-label', `Delete plan "${plan.title}"`);
+    remove.addEventListener('click', () => {
+      if (remove.dataset.armed) {
+        planStore.remove(plan.id);
+        renderPlans();
+      } else {
+        remove.dataset.armed = '1';
+        remove.textContent = 'Delete?';
+        remove.classList.add('confirm-delete');
+        setTimeout(() => {
+          remove.dataset.armed = '';
+          remove.textContent = '×';
+          remove.classList.remove('confirm-delete');
+        }, 3000);
+      }
+    });
+    li.appendChild(remove);
     els.planList.appendChild(li);
   }
 }
@@ -491,9 +540,20 @@ function renderReminders() {
     dismiss.textContent = '×';
     dismiss.setAttribute('aria-label', `Dismiss reminder "${r.what}"`);
     dismiss.addEventListener('click', () => {
-      reminderStore.remove(r.id);
-      renderReminders();
-      if (view === 'home') renderHome();
+      if (dismiss.dataset.armed) {
+        reminderStore.remove(r.id);
+        renderReminders();
+        if (view === 'home') renderHome();
+      } else {
+        dismiss.dataset.armed = '1';
+        dismiss.textContent = 'Delete?';
+        dismiss.classList.add('confirm-delete');
+        setTimeout(() => {
+          dismiss.dataset.armed = '';
+          dismiss.textContent = '×';
+          dismiss.classList.remove('confirm-delete');
+        }, 3000);
+      }
     });
     li.appendChild(dismiss);
     els.reminderList.appendChild(li);
@@ -511,6 +571,7 @@ function maybeAskNotificationPermission() {
 // Fire due reminders. Only runs while Atlas is open — a static page
 // cannot wake itself, and the UI says so.
 function checkDueReminders() {
+  reminderStore.pruneFired();
   const due = reminderStore.due();
   if (!due.length) return;
   for (const r of due) {
@@ -578,11 +639,10 @@ function traceStepNode(step) {
   name.textContent = step.name;
   head.appendChild(name);
   const status = document.createElement('span');
-  status.className = `trace-step-status ${step.status || 'done'}`;
   status.textContent = step.status === 'running' ? 'Running' : step.result?.ok === false ? 'Failed' : 'Done';
-  if (step.status === 'running') status.className = 'trace-step-status running';
-  else if (step.result?.ok === false) status.className = 'trace-step-status failed';
-  else status.className = 'trace-step-status done';
+  status.className = step.status === 'running' ? 'trace-step-status running'
+    : step.result?.ok === false ? 'trace-step-status failed'
+    : 'trace-step-status done';
   head.appendChild(status);
   div.appendChild(head);
   const args = document.createElement('div');
@@ -689,9 +749,11 @@ function renderSidebar() {
       ev.stopPropagation();
       if (deleteBtn.dataset.armed) {
         deleteConversation(state, conv.id);
+        planStore.removeForChat(conv.id);
         persist();
         renderSidebar();
         renderChat();
+        renderPlans();
       } else {
         deleteBtn.dataset.armed = '1';
         deleteBtn.textContent = 'Delete?';
@@ -736,18 +798,28 @@ function renderSearchResults(query) {
     empty.className = 'sidebar-empty';
     empty.textContent = `No matches for "${query.trim()}".`;
     els.chatList.appendChild(empty);
+    const clear = document.createElement('button');
+    clear.type = 'button';
+    clear.className = 'search-clear';
+    clear.textContent = 'Clear search';
+    clear.addEventListener('click', () => {
+      els.searchInput.value = '';
+      renderSidebar();
+      els.searchInput.focus();
+    });
+    els.chatList.appendChild(clear);
     return;
   }
   const groups = [
-    ['Chats', results.chats, 'chat'],
-    ['Tasks', results.tasks, 'task'],
-    ['Notes', results.notes, 'note'],
+    ['Chats', results.chats, 'chat', results.counts.chats],
+    ['Tasks', results.tasks, 'task', results.counts.tasks],
+    ['Notes', results.notes, 'note', results.counts.notes],
   ];
-  for (const [label, items, kind] of groups) {
+  for (const [label, items, kind, total] of groups) {
     if (!items.length) continue;
     const section = document.createElement('div');
     section.className = 'sidebar-section';
-    section.textContent = `${label} (${items.length})`;
+    section.textContent = groupLabel(label, items.length, total);
     els.chatList.appendChild(section);
     for (const item of items) {
       const row = document.createElement('div');
@@ -811,14 +883,14 @@ function startRename(item, conv) {
 // ---------- chat rendering ----------
 
 function planCardNode(plan) {
-  const { done, total } = planProgress(plan);
+  const { done, failed, total } = planProgress(plan);
   const card = document.createElement('div');
   card.className = 'plan-card';
   card.dataset.planId = plan.id;
   const head = document.createElement('div');
   head.className = 'plan-card-head';
   head.appendChild(el('span', 'plan-card-title', 'Plan'));
-  head.appendChild(el('span', 'plan-card-count', total ? `${done} of ${total}` : ''));
+  head.appendChild(el('span', 'plan-card-count', total ? `${done} of ${total}${failed ? `, ${failed} failed` : ''}` : ''));
   card.appendChild(head);
   const list = document.createElement('ol');
   list.className = 'plan-steps';
@@ -857,9 +929,6 @@ function traceDetailsNode(msg) {
   const details = document.createElement('details');
   details.className = 'msg-trace';
   const summary = document.createElement('summary');
-  const dot = document.createElement('span');
-  dot.className = 'trace-dot';
-  summary.appendChild(dot);
   const label = document.createElement('span');
   label.textContent = trace.length ? `Tools used — ${trace.length} step${trace.length === 1 ? '' : 's'}` : 'Plan';
   summary.appendChild(label);
@@ -1107,7 +1176,7 @@ async function sendCurrent() {
 async function runAgentTurn({ conv, text, assistantMsg }) {
   const key = (state.settings.apiKey || '').trim();
   const history = conv.messages.slice(0, -1);
-  let lastUsage = null;
+  const hadAttachment = attachedFile !== null;
   let rendered = false;
   liveTrace = { plan: null, steps: [] };
   renderTraceRail(liveTrace, true);
@@ -1167,7 +1236,7 @@ async function runAgentTurn({ conv, text, assistantMsg }) {
           if (currentPlanId) {
             const plan = planStore.get(currentPlanId);
             if (plan) {
-              for (let i = plan.steps.length - 1; i >= 0; i -= 1) {
+              for (let i = 0; i < plan.steps.length; i += 1) {
                 if (plan.steps[i].tool === ev.step.name && plan.steps[i].status === 'running') {
                   planStore.setStepStatus(currentPlanId, plan.steps[i].id, ev.step.result?.ok === false ? 'failed' : 'done');
                   break;
@@ -1184,7 +1253,7 @@ async function runAgentTurn({ conv, text, assistantMsg }) {
       },
     });
     assistantMsg.text = result.text;
-    assistantMsg.usage = result.usage ?? lastUsage;
+    assistantMsg.usage = result.usage;
     assistantMsg.trace = result.trace.length ? result.trace : null;
     assistantMsg.error = null;
     liveTrace = null;
@@ -1198,7 +1267,7 @@ async function runAgentTurn({ conv, text, assistantMsg }) {
     } else {
       const message = err instanceof GeminiError
         ? err.message
-        : (err?.message || 'Something went wrong while talking to Google.');
+        : (err?.message || 'The reply did not come back. Check the key in Settings and try again.');
       assistantMsg.error = message;
       if (bodyEl && !assistantMsg.text) bodyEl.innerHTML = '';
       if (liveTrace) assistantMsg.trace = liveTrace.steps.length ? liveTrace.steps.map((s) => ({ name: s.name, args: s.args, result: s.result })) : null;
@@ -1207,6 +1276,9 @@ async function runAgentTurn({ conv, text, assistantMsg }) {
   } finally {
     generating = false;
     abortController = null;
+    // A file was attached for this turn only. Clear it now so the
+    // next message cannot quietly read it again.
+    if (hadAttachment) setAttachedFile(null);
     if (currentPlanId) {
       const plan = planStore.get(currentPlanId);
       if (plan) {
@@ -1242,7 +1314,21 @@ async function sendMessage(text) {
       showToast(reminder ? `Reminder set — ${formatReminderTime(reminder.at)}` : 'That reminder could not be saved.');
       return;
     }
-    showToast(parsed.error);
+    // A reminder the app could not understand still goes in the
+    // chat, so the failure is visible and retryable.
+    let conv = getActive(state);
+    if (!conv) {
+      conv = createConversation(state, text);
+      renderSidebar();
+    }
+    addMessage(state, conv.id, 'user', text);
+    addMessage(state, conv.id, 'assistant', parsed.error);
+    persist();
+    els.composerInput.value = '';
+    autoGrow();
+    showView('chat');
+    renderChat();
+    scrollToBottom(true);
     return;
   }
 
@@ -1277,6 +1363,7 @@ async function regenerate(conv) {
     .filter(({ m }) => m.role === 'user').pop()?.i;
   if (lastUserIdx == null) return;
   conv.messages.splice(lastUserIdx + 1);
+  planStore.clearMsgIndexForChat(conv.id, lastUserIdx + 1);
   const text = conv.messages[lastUserIdx].text;
   persist();
   renderChat();
@@ -1299,6 +1386,7 @@ function stopGenerating() {
 
 function newChat() {
   if (generating) stopGenerating();
+  setAttachedFile(null);
   const conv = createConversation(state, '');
   persist();
   renderSidebar();
@@ -1343,7 +1431,7 @@ function setAttachedFile(file) {
 
 async function handleFilePicked(file) {
   if (!file) return;
-  const allowed = /\.(txt|md|csv|json|log|html)$/i.test(file.name);
+  const allowed = /\.(txt|md|csv|json|log)$/i.test(file.name);
   if (!allowed) {
     showToast('That file type cannot be read — attach a .txt, .md, .csv, .json or .log file');
     els.fileInput.value = '';
@@ -1362,9 +1450,7 @@ async function handleFilePicked(file) {
       truncated: text.length > MAX_FILE_CHARS,
     });
     showToast(text.length > MAX_FILE_CHARS ? `Attached ${file.name} — first ${MAX_FILE_CHARS.toLocaleString()} characters will be read` : `Attached ${file.name}`);
-    els.composerInput.value = attachedFile.truncated
-      ? `Summarise the attached file ${file.name}`
-      : `Summarise the attached file ${file.name}`;
+    els.composerInput.value = `Summarise the attached file ${file.name}`;
     autoGrow();
     els.composerInput.focus();
   } catch (err) {
@@ -1619,7 +1705,7 @@ function restoreBackup(data) {
       model: isValidModel(model) ? model : DEFAULT_MODEL,
       theme: incoming.settings?.theme === 'light' ? 'light' : 'dark',
     },
-    conversations: Array.isArray(incoming.conversations) ? incoming.conversations : [],
+    conversations: sanitizeConversations(incoming.conversations),
     activeId: incoming.activeId || null,
   };
   if (state.activeId && !getConversation(state, state.activeId)) {
@@ -1723,21 +1809,34 @@ els.toggleKeyVisibility.addEventListener('click', () => {
 els.clearDataBtn.addEventListener('click', () => {
   if (els.clearDataBtn.dataset.armed) {
     state = clearState(storage);
+    storage.removeItem(TASKS_KEY);
+    storage.removeItem(NOTES_KEY);
+    storage.removeItem(REMINDERS_KEY);
+    storage.removeItem(PLANS_KEY);
+    taskStore = createTaskStore(storage);
+    noteStore = createNoteStore(storage);
+    reminderStore = createReminderStore(storage);
+    planStore = createPlanStore(storage);
     els.clearDataBtn.dataset.armed = '';
-    els.clearDataBtn.textContent = 'Erase all chats';
+    els.clearDataBtn.textContent = 'Erase everything';
     persist();
     applyTheme();
     renderKeyState();
     renderSidebar();
     renderChat();
+    renderMissions();
+    renderNotes();
+    renderPlans();
+    renderReminders();
+    if (view === 'home') renderHome();
     closeSettings();
-    showToast('All chats erased');
+    showToast('Erased everything: chats, tasks, notes, reminders and plans');
   } else {
     els.clearDataBtn.dataset.armed = '1';
     els.clearDataBtn.textContent = 'Tap again to erase';
     setTimeout(() => {
       els.clearDataBtn.dataset.armed = '';
-      els.clearDataBtn.textContent = 'Erase all chats';
+      els.clearDataBtn.textContent = 'Erase everything';
     }, 3000);
   }
 });
@@ -1815,11 +1914,21 @@ els.taskInput.addEventListener('keydown', (ev) => {
   if (ev.key === 'Enter') { ev.preventDefault(); addTaskFromInput(); }
 });
 els.deleteNoteBtn.addEventListener('click', () => {
-  if (openNoteId) {
+  if (!openNoteId) return;
+  if (els.deleteNoteBtn.dataset.armed) {
     noteStore.remove(openNoteId);
     renderNotes();
     closeNote();
     showToast('Note deleted');
+    els.deleteNoteBtn.dataset.armed = '';
+    els.deleteNoteBtn.textContent = 'Delete note';
+  } else {
+    els.deleteNoteBtn.dataset.armed = '1';
+    els.deleteNoteBtn.textContent = 'Tap again to delete';
+    setTimeout(() => {
+      els.deleteNoteBtn.dataset.armed = '';
+      els.deleteNoteBtn.textContent = 'Delete note';
+    }, 3000);
   }
 });
 els.closeNoteBtn.addEventListener('click', closeNote);
@@ -1840,8 +1949,9 @@ els.chatRoot.addEventListener('click', async (ev) => {
   const block = getCodeBlockById(blocks, btn.dataset.copyCode);
   if (!block) return;
   await copyText(block.code);
+  const original = btn.innerHTML;
   btn.textContent = 'Copied';
-  setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+  setTimeout(() => { btn.innerHTML = original; }, 1500);
 });
 
 document.addEventListener('keydown', (ev) => {
@@ -1879,6 +1989,7 @@ function init() {
   }
   applyTheme();
   renderKeyState();
+  planStore.removeOrphans(state.conversations.map((c) => c.id));
   renderMissions();
   renderNotes();
   renderPlans();

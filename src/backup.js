@@ -5,10 +5,41 @@
 // validates the file before touching anything; a bad file changes
 // nothing.
 
-import { DEFAULT_MODEL, MODELS } from './store.js';
+import { DEFAULT_MODEL, MODELS, sanitizeConversations } from './store.js';
 
 export const BACKUP_APP = 'atlas-agent';
 export const BACKUP_VERSION = 1;
+
+function isObject(value) {
+  return value && typeof value === 'object' && !Array.isArray(value);
+}
+
+function validConversation(c) {
+  return isObject(c)
+    && typeof c.id === 'string' && c.id
+    && typeof c.title === 'string'
+    && Array.isArray(c.messages)
+    && c.messages.every((m) => isObject(m) && typeof m.text === 'string' && (m.role === 'user' || m.role === 'assistant'));
+}
+
+function validTask(t) {
+  return isObject(t) && typeof t.id === 'string' && typeof t.title === 'string' && typeof t.done === 'boolean';
+}
+
+function validNote(n) {
+  return isObject(n) && typeof n.id === 'string' && typeof n.title === 'string' && typeof n.text === 'string';
+}
+
+function validReminder(r) {
+  return isObject(r) && typeof r.id === 'string' && typeof r.what === 'string' && typeof r.at === 'number' && typeof r.status === 'string';
+}
+
+function validPlan(p) {
+  return isObject(p)
+    && typeof p.id === 'string' && typeof p.title === 'string'
+    && Array.isArray(p.steps)
+    && p.steps.every((s) => isObject(s) && typeof s.label === 'string' && typeof s.status === 'string');
+}
 
 export function buildBackup({ state, tasks, notes, reminders, plans }) {
   return {
@@ -20,13 +51,13 @@ export function buildBackup({ state, tasks, notes, reminders, plans }) {
         model: MODELS.includes(state?.settings?.model) ? state.settings.model : DEFAULT_MODEL,
         theme: state?.settings?.theme || 'dark',
       },
-      conversations: Array.isArray(state?.conversations) ? state.conversations : [],
+      conversations: sanitizeConversations(state?.conversations),
       activeId: state?.activeId || null,
     },
-    tasks: Array.isArray(tasks) ? tasks : [],
-    notes: Array.isArray(notes) ? notes : [],
-    reminders: Array.isArray(reminders) ? reminders : [],
-    plans: Array.isArray(plans) ? plans : [],
+    tasks: (Array.isArray(tasks) ? tasks : []).filter(validTask),
+    notes: (Array.isArray(notes) ? notes : []).filter(validNote),
+    reminders: (Array.isArray(reminders) ? reminders : []).filter(validReminder),
+    plans: (Array.isArray(plans) ? plans : []).filter(validPlan),
   };
 }
 
@@ -43,9 +74,18 @@ export function validateBackup(data) {
   if (!data.state || !Array.isArray(data.state.conversations)) {
     return { ok: false, error: 'The backup is missing its chats.' };
   }
+  if (!data.state.conversations.every(validConversation)) {
+    return { ok: false, error: 'The backup has a bad chat entry.' };
+  }
   for (const key of ['tasks', 'notes', 'reminders', 'plans']) {
     if (data[key] !== undefined && !Array.isArray(data[key])) {
       return { ok: false, error: `The backup has a bad ${key} section.` };
+    }
+  }
+  const checks = { tasks: validTask, notes: validNote, reminders: validReminder, plans: validPlan };
+  for (const key of ['tasks', 'notes', 'reminders', 'plans']) {
+    if (Array.isArray(data[key]) && !data[key].every(checks[key])) {
+      return { ok: false, error: `The backup has a bad ${key} entry.` };
     }
   }
   return { ok: true };

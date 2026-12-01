@@ -30,22 +30,60 @@ export function fuzzyScore(query, text) {
   return Math.min(0.85, (score + consecutive * 0.5) / (q.length * 2));
 }
 
+function subsequenceSpan(text, query) {
+  // First and last index of the query's letters in order, for a
+  // subsequence (fuzzy) match. Returns null when the letters are
+  // not all present in order.
+  const t = String(text || '').toLowerCase();
+  const q = String(query || '').trim().toLowerCase();
+  if (!q) return null;
+  let qi = 0;
+  let first = -1;
+  let last = -1;
+  for (let i = 0; i < t.length && qi < q.length; i += 1) {
+    if (t[i] === q[qi]) {
+      if (first === -1) first = i;
+      last = i;
+      qi += 1;
+    }
+  }
+  if (qi < q.length) return null;
+  return [first, last];
+}
+
 function excerpt(text, query, radius = 40) {
   // Excerpts are plain text: strip markdown markers so a chat excerpt
   // never shows raw ** or backticks.
   const clean = String(text || '').replace(/\*\*/g, '').replace(/__/g, '').replace(/`/g, '').replace(/\s+/g, ' ').trim();
-  const idx = clean.toLowerCase().indexOf(String(query || '').trim().toLowerCase());
-  if (idx === -1) return clean.slice(0, 80);
+  const q = String(query || '').trim().toLowerCase();
+  const idx = clean.toLowerCase().indexOf(q);
+  if (idx === -1) {
+    // Fuzzy match: show the text around the matched letters, not the
+    // first 80 characters, which may not contain the match at all.
+    const span = subsequenceSpan(clean, q);
+    if (!span) return clean.slice(0, 80);
+    const start = Math.max(0, span[0] - radius);
+    const end = Math.min(clean.length, span[1] + 1 + radius);
+    return (start > 0 ? '…' : '') + clean.slice(start, end) + (end < clean.length ? '…' : '');
+  }
   const start = Math.max(0, idx - radius);
   const end = Math.min(clean.length, idx + String(query).length + radius);
   return (start > 0 ? '…' : '') + clean.slice(start, end) + (end < clean.length ? '…' : '');
 }
 
+// Honest group label: "Chats (5 of 8)" when the list is capped,
+// "Chats (8)" when it is not.
+export function groupLabel(label, shown, total) {
+  return total > shown ? `${label} (${shown} of ${total})` : `${label} (${total})`;
+}
+
 // data: { conversations, tasks, notes } — plain arrays from the stores.
-// Returns { chats: [], tasks: [], notes: [], total }.
+// Returns { chats: [], tasks: [], notes: [], total, counts }.
+// counts and total are the real match counts, computed before the
+// per-group cap is applied.
 export function searchAll(data, query) {
   const q = String(query || '').trim();
-  const out = { chats: [], tasks: [], notes: [], total: 0 };
+  const out = { chats: [], tasks: [], notes: [], total: 0, counts: { chats: 0, tasks: 0, notes: 0 } };
   if (!q) return out;
 
   for (const conv of data.conversations || []) {
@@ -80,8 +118,9 @@ export function searchAll(data, query) {
 
   for (const group of ['chats', 'tasks', 'notes']) {
     out[group].sort((a, b) => b.score - a.score);
+    out.counts[group] = out[group].length;
     out[group] = out[group].slice(0, MAX_RESULTS_PER_GROUP);
   }
-  out.total = out.chats.length + out.tasks.length + out.notes.length;
+  out.total = out.counts.chats + out.counts.tasks + out.counts.notes;
   return out;
 }

@@ -18,6 +18,17 @@ function loadList(storage, key) {
   }
 }
 
+// Stored entries are only usable with the fields the renderers
+// assume. Anything malformed is dropped on load so one bad entry
+// cannot break the lists.
+function validTask(t) {
+  return t && typeof t === 'object' && typeof t.id === 'string' && typeof t.title === 'string';
+}
+
+function validNote(n) {
+  return n && typeof n === 'object' && typeof n.id === 'string' && typeof n.title === 'string' && typeof n.text === 'string';
+}
+
 function saveList(storage, key, items) {
   try {
     storage.setItem(key, JSON.stringify(items));
@@ -31,7 +42,7 @@ function saveList(storage, key, items) {
 
 export function createTaskStore(storage) {
   const store = {
-    items: loadList(storage, TASKS_KEY),
+    items: loadList(storage, TASKS_KEY).filter(validTask),
 
     save() {
       return saveList(storage, TASKS_KEY, store.items);
@@ -79,7 +90,7 @@ export function createTaskStore(storage) {
 
 export function createNoteStore(storage) {
   const store = {
-    items: loadList(storage, NOTES_KEY),
+    items: loadList(storage, NOTES_KEY).filter(validNote),
 
     save() {
       return saveList(storage, NOTES_KEY, store.items);
@@ -95,9 +106,13 @@ export function createNoteStore(storage) {
 
     add(title, text) {
       const cleanTitle = String(title || '').trim().slice(0, 120);
-      const cleanText = String(text || '').trim().slice(0, 20000);
+      const rawText = String(text || '').trim();
+      // A note over 20000 characters loses real content if it is cut
+      // silently, so the saved note says so (see execNotes).
+      const truncated = rawText.length > 20000;
+      const cleanText = rawText.slice(0, 20000);
       if (!cleanTitle || !cleanText) return null;
-      const note = { id: newId(), title: cleanTitle, text: cleanText, createdAt: Date.now() };
+      const note = { id: newId(), title: cleanTitle, text: cleanText, truncated, createdAt: Date.now() };
       store.items.push(note);
       store.save();
       return note;

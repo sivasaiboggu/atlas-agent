@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Atlas — a general-purpose everyday agent. Searches the web, checks the weather, drafts mail, keeps tasks and notes, reads files, and answers from real results. Runs on your own free Gemini API key.">
+<meta name="description" content="Atlas, a general-purpose everyday agent. Searches the web, checks the weather, drafts mail, keeps tasks and notes, reads files, and answers from real results. Runs on your own free Gemini API key.">
 <meta name="theme-color" content="#0a0e14">
-<title>Atlas — everyday agent</title>
+<title>Atlas: everyday agent</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0e14'/%3E%3Ctext x='16' y='22' font-family='Arial' font-size='17' font-weight='700' fill='%23f5a524' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,7 +19,7 @@
   <!-- Left rail: missions, notes, chats -->
   <aside class="sidebar" id="sidebar" aria-label="Missions, notes and chats">
     <div class="sidebar-head">
-      <a class="wordmark" href="#" id="wordmark" title="Atlas — home">
+      <a class="wordmark" href="#" id="wordmark" title="Atlas home">
         <span class="wordmark-mark" aria-hidden="true">A</span>
         <span class="wordmark-name">Atlas</span>
       </a>
@@ -141,7 +141,7 @@
             <button class="icon-btn attach-btn" id="attachBtn" aria-label="Attach a text file" title="Attach a text file (.txt, .md, .csv, .json, .log)">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
             </button>
-            <input type="file" id="fileInput" accept=".txt,.md,.csv,.json,.log,.html" hidden>
+            <input type="file" id="fileInput" accept=".txt,.md,.csv,.json,.log" hidden>
             <span class="composer-hint">Enter to send &middot; Shift+Enter for a new line</span>
             <span class="spacer"></span>
             <button class="icon-btn mic-btn" id="micBtn" aria-label="Dictate a message" title="Dictate a message">
@@ -176,7 +176,7 @@
 <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
   <div class="modal">
     <h2 id="settingsTitle">Settings</h2>
-    <p class="modal-sub">Replies come from Google Gemini. Paste your own free API key — it is stored only in this browser, never sent anywhere except to Google's API.</p>
+    <p class="modal-sub">Replies come from Google Gemini. Paste your own free API key. It is stored only in this browser, never sent anywhere except to Google’s API.</p>
 
     <label for="apiKeyInput">Gemini API key</label>
     <div class="key-row">
@@ -189,7 +189,7 @@
     <p class="field-hint">If the model is unavailable for your key, the error from Google is shown as-is.</p>
 
     <div class="modal-actions">
-      <button class="btn danger" id="clearDataBtn" type="button">Erase all chats</button>
+      <button class="btn danger" id="clearDataBtn" type="button">Erase everything</button>
       <button class="btn primary" id="saveSettingsBtn" type="button">Save</button>
     </div>
 
@@ -201,14 +201,14 @@
       <button class="btn" id="importBtn" type="button">Restore from backup</button>
       <input type="file" id="importInput" accept=".json,application/json" hidden>
     </div>
-    <p class="field-hint">Restoring replaces everything currently in Atlas. Reminders only fire while Atlas is open in a tab — a page cannot wake itself.</p>
+    <p class="field-hint">Restoring replaces everything currently in Atlas. Reminders only fire while Atlas is open in a tab, a page cannot wake itself.</p>
 
     <hr>
     <div class="about">
-      <p><strong>About this app.</strong> Atlas is a general-purpose everyday agent: job search, mail, web research, tasks, notes, files, planning — anything you ask it to do. It works by calling real tools in this browser and answering from what they return. It never invents a fact, a link, or a sent mail.</p>
+      <p><strong>About this app.</strong> Atlas is a general-purpose everyday agent: job search, mail, web research, tasks, notes, files, planning, anything you ask it to do. It works by calling real tools in this browser and answering from what they return. It never invents a fact, a link, or a sent mail.</p>
       <p>Tools it can use: web search, reading pages, weather, tasks, notes, mail drafts, arithmetic, reading attached files.</p>
-      <p>Nothing you type leaves this browser except the messages you send to Google Gemini, using your key. Chats, tasks and notes live in this browser's local storage. Erasing them removes them for good.</p>
-      <p><strong>What Atlas cannot do.</strong> It cannot send mail by itself — drafts open in Gmail for you to send. It cannot drive other websites or your browser; a page can only read what sites allow it to read. Some pages block cross-origin reads, and Atlas says so instead of guessing.</p>
+      <p>Nothing you type leaves this browser except the messages you send to Google Gemini, using your key. Chats, tasks and notes live in this browser’s local storage. Erasing them removes them for good.</p>
+      <p><strong>What Atlas cannot do.</strong> It cannot send mail by itself: drafts open in Gmail for you to send. It cannot drive other websites or your browser; a page can only read what sites allow it to read. Some pages block cross-origin reads, and Atlas says so instead of guessing.</p>
     </div>
   </div>
 </div>

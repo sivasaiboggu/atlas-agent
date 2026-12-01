@@ -252,9 +252,9 @@ for the same reason.
   from a real tool call in the agent loop; a step that never runs stays
   pending, and a step interrupted by Stop is marked failed.
 - **Chats, tasks and notes live in one browser only.** No sync, no
-  account, no server. Clearing browser data erases them; "Erase all
-  chats" in Settings does the same on purpose. A JSON backup (above)
-  is the way to keep a copy.
+  account, no server. Clearing browser data erases them; "Erase everything"
+  in Settings does the same on purpose: chats, tasks, notes, reminders and
+  plans. A JSON backup (above) is the way to keep a copy.
 - **Fonts come from Google Fonts** (Inter + JetBrains Mono). Offline they
   fall back to system fonts; everything still works.
 - **Pushed to GitHub** (`sivasaiboggu/atlas-agent`, `main`). Pages is not
@@ -262,7 +262,7 @@ for the same reason.
 
 ## Launch checklist
 
-- [x] Tests 182/182 green (+ 11 headless-Chrome smoke checks green)
+- [x] Tests 207/207 green (12 headless-Chrome screenshot checks, zero horizontal overflow)
 - [x] Desktop 1280px + mobile 390px, zero overflow, eyeballed
 - [x] Dark + light, same quality
 - [x] Copy guard clean (no emoji, no clichés, no Grok/study framing)

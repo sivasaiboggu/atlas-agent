@@ -134,6 +134,21 @@ describe('calculate', () => {
     assert.deepEqual(calculate('1.5 * 2'), { ok: true, value: 3 });
   });
 
+  it('binds a power tighter than a unary minus', () => {
+    assert.deepEqual(calculate('-2^2'), { ok: true, value: -4 });
+    assert.deepEqual(calculate('(-2)^2'), { ok: true, value: 4 });
+    assert.deepEqual(calculate('2^-2'), { ok: true, value: 0.25 });
+    assert.deepEqual(calculate('2^3^2'), { ok: true, value: 512 });
+    assert.deepEqual(calculate('2 * -3'), { ok: true, value: -6 });
+  });
+
+  it('reports a malformed number as malformed, not too large', () => {
+    assert.equal(calculate('1.2.3').ok, false);
+    assert.match(calculate('1.2.3').error, /not a valid number/);
+    assert.match(calculate('.').error, /not a valid number/);
+    assert.match(calculate('9'.repeat(400)).error, /too large/);
+  });
+
   it('refuses division by zero and bad input', () => {
     assert.equal(calculate('1/0').ok, false);
     assert.match(calculate('1/0').error, /divide by zero/);
@@ -183,6 +198,18 @@ describe('executeTool — web_search', () => {
     assert.equal(calls, 2);
   });
 
+  it('reads grouped DuckDuckGo results instead of reporting none', async () => {
+    const fetchImpl = async (url) => {
+      if (url.includes('wikipedia')) return { ok: true, status: 200, json: async () => ({ query: { search: [] } }) };
+      return { ok: true, status: 200, json: async () => ({ RelatedTopics: [{ Name: 'Cats', Topics: [{ Text: 'Cat - A small domesticated animal', FirstURL: 'https://example.com/cat' }, { Text: 'Kitten - A young cat', FirstURL: 'https://example.com/kitten' }] }] }) };
+    };
+    const out = await executeTool('web_search', { query: 'cats' }, { fetchImpl });
+    assert.equal(out.ok, true);
+    assert.equal(out.data.source, 'duckduckgo');
+    assert.equal(out.data.results.length, 2);
+    assert.equal(out.data.results[0].url, 'https://example.com/cat');
+  });
+
   it('says plainly when both sources fail', async () => {
     const fetchImpl = async () => { throw new Error('network down'); };
     const out = await executeTool('web_search', { query: 'x' }, { fetchImpl });
@@ -212,6 +239,35 @@ describe('executeTool — fetch_page', () => {
     assert.equal(out.ok, false);
     assert.match(out.summary, /404/);
   });
+
+  it('stops a hung page after the timeout instead of hanging the turn', async () => {
+    const fetchImpl = (url, opts) => new Promise((resolve, reject) => {
+      opts.signal?.addEventListener('abort', () => reject(new DOMException('The operation was aborted.', 'AbortError')));
+    });
+    const out = await executeTool('fetch_page', { url: 'https://slow.example' }, { fetchImpl, fetchTimeoutMs: 50 });
+    assert.equal(out.ok, false);
+    assert.match(out.summary, /timed out/);
+  });
+
+  it('aborts a page past the size cap instead of reading it all', async () => {
+    const encoder = new TextEncoder();
+    const chunk = encoder.encode(`<p>${'x'.repeat(500)}</p>`);
+    const stream = new ReadableStream({ start(c) { c.enqueue(chunk); c.enqueue(chunk); c.close(); } });
+    const fetchImpl = async () => ({ ok: true, status: 200, body: stream, text: async () => '<p>fallback</p>' });
+    const out = await executeTool('fetch_page', { url: 'https://big.example' }, { fetchImpl, maxFetchBytes: 100 });
+    assert.equal(out.ok, false);
+    assert.match(out.summary, /too large/);
+  });
+
+  it('reads a streamed page body within the cap', async () => {
+    const encoder = new TextEncoder();
+    const html = encoder.encode('<h1>Hi</h1><p>Some words here.</p>');
+    const stream = new ReadableStream({ start(c) { c.enqueue(html); c.close(); } });
+    const fetchImpl = async () => ({ ok: true, status: 200, body: stream, text: async () => { throw new Error('must not read the whole body'); } });
+    const out = await executeTool('fetch_page', { url: 'https://example.com' }, { fetchImpl });
+    assert.equal(out.ok, true);
+    assert.ok(out.data.text.includes('Some words here.'));
+  });
 });
 
 describe('executeTool — get_weather', () => {
@@ -239,6 +295,14 @@ describe('executeTool — get_weather', () => {
 });
 
 describe('executeTool — tasks and notes', () => {
+  it('says when a note was saved cut at the cap', async () => {
+    const ctx = { noteStore: createNoteStore(memoryStorage()) };
+    const out = await executeTool('notes', { action: 'save', title: 'Long', text: 'y'.repeat(20050) }, ctx);
+    assert.equal(out.ok, true);
+    assert.equal(out.data.truncated, true);
+    assert.match(out.summary, /kept the first 20,000 characters/);
+  });
+
   it('adds, lists and completes tasks through the store', async () => {
     const storage = memoryStorage();
     const taskStore = createTaskStore(storage);
@@ -280,7 +344,25 @@ describe('executeTool — draft_email', () => {
     assert.equal(out.data.sent, false);
     assert.ok(out.data.composeUrl.startsWith('https://mail.google.com/mail/?'));
     assert.equal(opened, out.data.composeUrl);
+    assert.equal(out.data.opened, true);
     assert.match(out.summary, /draft, not a sent mail/);
+  });
+
+  it('says plainly when the compose window was blocked, and keeps the link', async () => {
+    const out = await executeTool('draft_email', { to: 'a@b.com', subject: 'Hi', body: 'Hello there' }, { openUrl: () => { throw new Error('Popup blocked'); } });
+    assert.equal(out.ok, false);
+    assert.equal(out.data.sent, false);
+    assert.equal(out.data.opened, false);
+    assert.ok(out.data.composeUrl.startsWith('https://mail.google.com/mail/?'));
+    assert.match(out.summary, /did not open/);
+    assert.ok(!/it opened in Gmail compose/.test(out.summary), 'must not claim the draft opened');
+  });
+
+  it('does not claim the draft opened when there is no way to open it', async () => {
+    const out = await executeTool('draft_email', { to: 'a@b.com', subject: 'Hi', body: 'Hello there' }, {});
+    assert.equal(out.ok, true);
+    assert.equal(out.data.opened, false);
+    assert.match(out.summary, /open the compose link/);
   });
 });
 

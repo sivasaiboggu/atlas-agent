@@ -69,7 +69,7 @@ describe('layout guards', () => {
   });
 
   it('keeps code blocks inside the column (no mobile clip)', () => {
-    assert.ok(css.includes('.code-block { margin: 0 0 14px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; max-width: 100%; }'));
+    assert.ok(css.includes('.code-block { margin: 0 0 14px; border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; max-width: 100%; }'));
     assert.ok(css.includes('max-width: 100%;\n  background: var(--code-bg);'));
     // The head label truncates instead of pushing the Copy button out
     // of the block, and the flex min-width chain stops a long line in

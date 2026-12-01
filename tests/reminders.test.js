@@ -88,6 +88,22 @@ describe('parseReminder', () => {
     assert.equal(new Date(out.at).getMinutes(), 30);
   });
 
+  it('caps the delay in the unit given, so 25 hours is too long', () => {
+    assert.equal(parseReminder('remind me in 25 hours to call Mum', noon).ok, false);
+    assert.equal(parseReminder('remind me in 1500 minutes to stretch', noon).ok, false);
+    assert.equal(parseReminder('remind me in 24 hours to call Mum', noon).ok, true);
+    assert.equal(parseReminder('remind me in 1440 minutes to stretch', noon).ok, true);
+  });
+
+  it('accepts "at 3pm tomorrow" as well as "tomorrow at 3pm"', () => {
+    const out = parseReminder('remind me to call Mum at 3pm tomorrow', noon);
+    assert.equal(out.ok, true);
+    assert.equal(out.what, 'call Mum');
+    const d = new Date(out.at);
+    assert.equal(d.getDate(), 24);
+    assert.equal(d.getHours(), 15);
+  });
+
   it('rejects non-reminders and unparseable times with plain reasons', () => {
     assert.equal(parseReminder('what time is it', noon).ok, false);
     const bad = parseReminder('remind me to call Mum at tea time', noon);
@@ -118,6 +134,30 @@ describe('reminder store', () => {
     assert.equal(store.due(noon.getTime() + 601_000).length, 1);
     assert.equal(store.due(noon.getTime() + 601_000).length, 0, 'a fired reminder does not fire twice');
     assert.equal(store.list().length, 2, 'fired reminders stay listed until dismissed');
+  });
+
+  it('lists pending reminders before fired ones', () => {
+    const store = createReminderStore(memoryStorage());
+    store.add('Old fired', noon.getTime() - 1000);
+    store.due(noon.getTime());
+    store.add('Soon', noon.getTime() + 60000);
+    assert.equal(store.list()[0].what, 'Soon');
+    assert.equal(store.list()[1].what, 'Old fired');
+  });
+
+  it('prunes fired reminders past the grace period', () => {
+    const store = createReminderStore(memoryStorage());
+    store.add('Old', noon.getTime() - 2 * 3600_000);
+    store.add('Fresh', noon.getTime() - 1000);
+    store.due(noon.getTime());
+    assert.equal(store.pruneFired(noon.getTime()), 1);
+    assert.equal(store.list().length, 1);
+    assert.equal(store.list()[0].what, 'Fresh');
+  });
+
+  it('drops malformed reminders on load', () => {
+    const storage = memoryStorage({ [REMINDERS_KEY]: JSON.stringify([{ id: 'r1', what: 'Call', at: 100, status: 'pending' }, { id: 'r2', what: 'No time' }, 'junk']) });
+    assert.equal(createReminderStore(storage).list().length, 1);
   });
 
   it('removes (dismisses) a reminder', () => {

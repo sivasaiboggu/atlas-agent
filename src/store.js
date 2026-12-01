@@ -111,8 +111,43 @@ export function searchConversations(state, query) {
   const q = String(query || '').trim().toLowerCase();
   if (!q) return [...state.conversations];
   return state.conversations.filter((c) =>
-    c.title.toLowerCase().includes(q) ||
-    c.messages.some((m) => m.text.toLowerCase().includes(q)));
+    String(c?.title || '').toLowerCase().includes(q) ||
+    (Array.isArray(c?.messages) ? c.messages : []).some((m) => String(m?.text || '').toLowerCase().includes(q)));
+}
+
+// A stored conversation is only usable when it has a string id, a
+// string title and message objects with string text. Anything else
+// is dropped on load (or repaired with a plain default) so one bad
+// entry cannot crash the sidebar, Home or search.
+function isPlainObject(value) {
+  return value && typeof value === 'object' && !Array.isArray(value);
+}
+
+export function sanitizeConversation(conv) {
+  if (!isPlainObject(conv)) return null;
+  if (typeof conv.id !== 'string' || !conv.id) return null;
+  const messages = Array.isArray(conv.messages)
+    ? conv.messages.filter(isPlainObject).map((m) => ({
+      role: m.role === 'assistant' ? 'assistant' : 'user',
+      text: typeof m.text === 'string' ? m.text : '',
+      usage: isPlainObject(m.usage) ? m.usage : null,
+      error: typeof m.error === 'string' ? m.error : null,
+      trace: Array.isArray(m.trace) ? m.trace : null,
+      ts: typeof m.ts === 'number' ? m.ts : Date.now(),
+    }))
+    : [];
+  return {
+    id: conv.id,
+    title: typeof conv.title === 'string' && conv.title ? conv.title : 'New chat',
+    createdAt: typeof conv.createdAt === 'number' ? conv.createdAt : Date.now(),
+    updatedAt: typeof conv.updatedAt === 'number' ? conv.updatedAt : Date.now(),
+    messages,
+  };
+}
+
+export function sanitizeConversations(list) {
+  if (!Array.isArray(list)) return [];
+  return list.map(sanitizeConversation).filter(Boolean);
 }
 
 export function sortConversations(state) {
@@ -130,8 +165,11 @@ export function loadState(storage) {
     state.settings = { ...state.settings, ...(parsed.settings || {}) };
     if (!MODELS.includes(state.settings.model)) state.settings.model = DEFAULT_MODEL;
     if (!['dark', 'light'].includes(state.settings.theme)) state.settings.theme = 'dark';
-    state.conversations = Array.isArray(parsed.conversations) ? parsed.conversations : [];
-    state.activeId = parsed.activeId || (state.conversations[0]?.id ?? null);
+    if (typeof state.settings.apiKey !== 'string') state.settings.apiKey = '';
+    state.conversations = sanitizeConversations(parsed.conversations);
+    state.activeId = parsed.activeId && state.conversations.some((c) => c.id === parsed.activeId)
+      ? parsed.activeId
+      : (state.conversations[0]?.id ?? null);
     return state;
   } catch (err) {
     return emptyState();

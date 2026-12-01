@@ -47,24 +47,20 @@ function renderInline(text) {
 function restoreCodeBlocks(html, blocks) {
   let out = html;
   for (const block of blocks) {
-    const label = block.lang ? escapeHtml(block.lang) : 'code';
-    const codeHtml =
-      `<div class="code-block" data-code-block>` +
-      `<div class="code-block-head"><span>${label}</span>` +
-      `<button type="button" data-copy-code="${block.id}" aria-label="Copy code">` +
-      `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>` +
-      `Copy</button></div>` +
-      `<pre><code>${escapeHtml(block.code)}</code></pre></div>`;
-    out = out.split(`${CODE_PLACEHOLDER}${block.id}\u0000`).join(codeHtml);
+    out = out.split(`${CODE_PLACEHOLDER}${block.id}\u0000`).join(codeBlockHtml(block));
   }
   return out;
 }
 
+// The one builder for a code block. restoreCodeBlocks uses it, so the
+// button (icon plus "Copy") never drifts from the copy in the renderer.
 export function codeBlockHtml(block) {
   const label = block.lang ? escapeHtml(block.lang) : 'code';
   return `<div class="code-block" data-code-block>` +
     `<div class="code-block-head"><span>${label}</span>` +
-    `<button type="button" data-copy-code="${block.id}" aria-label="Copy code">Copy</button></div>` +
+    `<button type="button" data-copy-code="${block.id}" aria-label="Copy code">` +
+    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>` +
+    `Copy</button></div>` +
     `<pre><code>${escapeHtml(block.code)}</code></pre></div>`;
 }
 
@@ -82,11 +78,15 @@ function renderBlock(chunk, blocks) {
     return restoreCodeBlocks(first, blocks);
   }
 
-  // headings
+  // headings — then keep rendering the lines that follow the heading
+  // in the same chunk instead of dropping them.
   const heading = /^(#{1,3})\s+(.*)$/.exec(first);
   if (heading) {
     const level = heading[1].length;
-    return `<h${level}>${renderInline(heading[2].trim())}</h${level}>`;
+    const head = `<h${level}>${renderInline(heading[2].trim())}</h${level}>`;
+    const rest = lines.slice(1).join('\n').trim();
+    if (!rest) return head;
+    return `${head}\n${renderBlock(rest, blocks)}`;
   }
 
   // horizontal rule

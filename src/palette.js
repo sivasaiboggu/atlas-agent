@@ -3,7 +3,7 @@
 // the DOM wiring lives in app.js. Items are grouped; the list is
 // flattened for arrow-key navigation (wrap-around).
 
-import { fuzzyScore, searchAll } from './search.js';
+import { fuzzyScore, searchAll, groupLabel } from './search.js';
 
 export const PALETTE_ACTIONS = [
   { id: 'new-chat', label: 'New chat', hint: 'Start a fresh chat' },
@@ -45,19 +45,19 @@ export function buildPaletteItems(data, query) {
   const found = searchAll(data, q);
   if (found.chats.length) {
     groups.push({
-      group: `Chats (${found.chats.length})`,
+      group: groupLabel('Chats', found.chats.length, found.counts.chats),
       items: found.chats.map((c) => ({ kind: 'chat', id: c.id, label: c.title, hint: c.snippet, score: c.score })),
     });
   }
   if (found.tasks.length) {
     groups.push({
-      group: `Tasks (${found.tasks.length})`,
+      group: groupLabel('Tasks', found.tasks.length, found.counts.tasks),
       items: found.tasks.map((t) => ({ kind: 'task', id: t.id, label: t.title, hint: t.snippet, score: t.score })),
     });
   }
   if (found.notes.length) {
     groups.push({
-      group: `Notes (${found.notes.length})`,
+      group: groupLabel('Notes', found.notes.length, found.counts.notes),
       items: found.notes.map((n) => ({ kind: 'note', id: n.id, label: n.title, hint: n.snippet, score: n.score })),
     });
   }

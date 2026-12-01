@@ -20,6 +20,11 @@ function loadList(storage, key) {
   }
 }
 
+// Drop stored plans without the fields the renderers assume.
+function validPlan(p) {
+  return p && typeof p === 'object' && typeof p.id === 'string' && typeof p.title === 'string' && Array.isArray(p.steps);
+}
+
 function saveList(storage, key, items) {
   try {
     storage.setItem(key, JSON.stringify(items));
@@ -60,13 +65,14 @@ export function planStepLabel(name, args = {}) {
 
 export function planProgress(plan) {
   const steps = plan?.steps || [];
-  const done = steps.filter((s) => s.status === 'done' || s.status === 'failed').length;
-  return { done, total: steps.length };
+  const done = steps.filter((s) => s.status === 'done').length;
+  const failed = steps.filter((s) => s.status === 'failed').length;
+  return { done, failed, total: steps.length };
 }
 
 export function createPlanStore(storage) {
   const store = {
-    items: loadList(storage, PLANS_KEY),
+    items: loadList(storage, PLANS_KEY).filter(validPlan),
 
     save() {
       return saveList(storage, PLANS_KEY, store.items);
@@ -127,6 +133,37 @@ export function createPlanStore(storage) {
       store.items.splice(idx, 1);
       store.save();
       return true;
+    },
+
+    // Drop every plan that belongs to one chat (chat deleted).
+    removeForChat(chatId) {
+      const before = store.items.length;
+      store.items = store.items.filter((p) => p.chatId !== chatId);
+      if (store.items.length !== before) store.save();
+      return before - store.items.length;
+    },
+
+    // Drop plans whose chat is gone (chat deleted elsewhere).
+    removeOrphans(conversationIds) {
+      const ids = new Set(conversationIds || []);
+      const before = store.items.length;
+      store.items = store.items.filter((p) => !p.chatId || ids.has(p.chatId));
+      if (store.items.length !== before) store.save();
+      return before - store.items.length;
+    },
+
+    // Unbind plans from messages that no longer exist (a reply was
+    // regenerated and the old assistant message was removed).
+    clearMsgIndexForChat(chatId, fromIndex) {
+      let changed = false;
+      for (const p of store.items) {
+        if (p.chatId === chatId && p.msgIndex != null && p.msgIndex >= fromIndex) {
+          p.msgIndex = null;
+          changed = true;
+        }
+      }
+      if (changed) store.save();
+      return changed;
     },
   };
   return store;

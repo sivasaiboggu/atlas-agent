@@ -25,6 +25,11 @@ function loadList(storage, key) {
   }
 }
 
+// Drop stored reminders without the fields the renderers assume.
+function validReminder(r) {
+  return r && typeof r === 'object' && typeof r.id === 'string' && typeof r.what === 'string' && typeof r.at === 'number';
+}
+
 function saveList(storage, key, items) {
   try {
     storage.setItem(key, JSON.stringify(items));
@@ -72,17 +77,21 @@ export function parseReminder(text, now = new Date()) {
   if (m) {
     const n = Number(m[1]);
     const unit = m[2].startsWith('h') ? HOUR_MS : MINUTE_MS;
+    // Compare the delay in minutes, not the raw number: 25 hours is
+    // past the one day cap, 1500 minutes is too.
+    const minutes = unit === HOUR_MS ? n * 60 : n;
     const what = m[3].trim();
     if (!what) return { ok: false, error: 'Say what to be reminded about, e.g. "remind me in 20 minutes to stretch".' };
-    if (n < 1 || n > 24 * 60) return { ok: false, error: 'Pick a delay between 1 minute and a day.' };
+    if (n < 1 || minutes > 24 * 60) return { ok: false, error: 'Pick a delay between 1 minute and a day.' };
     return { ok: true, what, at: now.getTime() + n * unit };
   }
 
-  // "remind me to call Mum at 3pm" / "... tomorrow at 9am" / "... at 15:30"
-  m = input.match(/^remind me to (.+?)(?:\s+(tomorrow))?\s+at\s+(.+)$/i);
+  // "remind me to call Mum at 3pm" / "... tomorrow at 9am" /
+  // "... at 3pm tomorrow" / "... at 15:30"
+  m = input.match(/^remind me to (.+?)(?:\s+(tomorrow))?\s+at\s+(.+?)(?:\s+(tomorrow))?$/i);
   if (m) {
     const what = m[1].trim();
-    const tomorrow = Boolean(m[2]);
+    const tomorrow = Boolean(m[2] || m[4]);
     const time = parseTimeOfDay(m[3]);
     if (!what) return { ok: false, error: 'Say what to be reminded about.' };
     if (!time) return { ok: false, error: 'I could not work out the time — try "at 3pm" or "in 20 minutes".' };
@@ -121,15 +130,18 @@ export function formatReminderTime(atMs, nowMs = Date.now()) {
 
 export function createReminderStore(storage) {
   const store = {
-    items: loadList(storage, REMINDERS_KEY),
+    items: loadList(storage, REMINDERS_KEY).filter(validReminder),
 
     save() {
       return saveList(storage, REMINDERS_KEY, store.items);
     },
 
-    // Soonest first.
+    // Pending first, soonest first; fired reminders sit below them so
+    // old fired ones never push pending ones out of view.
     list() {
-      return [...store.items].sort((a, b) => a.at - b.at);
+      const pending = store.items.filter((r) => r.status !== 'fired').sort((a, b) => a.at - b.at);
+      const fired = store.items.filter((r) => r.status === 'fired').sort((a, b) => b.at - a.at);
+      return [...pending, ...fired];
     },
 
     add(what, at) {
@@ -151,6 +163,15 @@ export function createReminderStore(storage) {
       for (const r of due) r.status = 'fired';
       if (due.length) store.save();
       return due;
+    },
+
+    // Drop fired reminders past the grace period (default one hour
+    // after they fired), so they stop piling up in the lists.
+    pruneFired(nowMs = Date.now(), graceMs = 60 * 60 * 1000) {
+      const before = store.items.length;
+      store.items = store.items.filter((r) => r.status !== 'fired' || r.at > nowMs - graceMs);
+      if (store.items.length !== before) store.save();
+      return before - store.items.length;
     },
 
     upcoming(nowMs = Date.now()) {

@@ -71,10 +71,25 @@ describe('searchAll', () => {
     assert.equal(searchAll(DATA, '   ').total, 0);
   });
 
-  it('caps each group at 5 results', () => {
+  it('caps each group at 5 results but reports the real counts', () => {
     const many = { conversations: [], tasks: [], notes: [] };
     for (let i = 0; i < 8; i += 1) many.tasks.push({ id: `t${i}`, title: `Call the bank ${i}`, done: false });
-    assert.equal(searchAll(many, 'bank').tasks.length, 5);
+    const out = searchAll(many, 'bank');
+    assert.equal(out.tasks.length, 5);
+    assert.equal(out.counts.tasks, 8);
+    assert.equal(out.total, 8);
+  });
+
+  it('shows a fuzzy excerpt around the matched letters, not the first 80 chars', () => {
+    const filler = 'x '.repeat(45);
+    const data = {
+      conversations: [{ id: 'c1', title: 'Nope', messages: [{ text: `${filler}quarterly budget review` }] }],
+      tasks: [],
+      notes: [],
+    };
+    const out = searchAll(data, 'qb');
+    assert.equal(out.chats.length, 1);
+    assert.match(out.chats[0].snippet, /quarterly budget/);
   });
 });
 
@@ -96,6 +111,13 @@ describe('buildPaletteItems', () => {
     assert.ok(groups.some((g) => g.group === 'Notes (1)'));
     const actions = groups.find((g) => g.group === 'Actions');
     assert.ok(!actions || actions.items.every((a) => /rust/i.test(a.label + a.hint)) || actions.items.length === 0);
+  });
+
+  it('labels a capped group with the real count', () => {
+    const many = { conversations: [], tasks: [], notes: [] };
+    for (let i = 0; i < 8; i += 1) many.tasks.push({ id: `t${i}`, title: `Call the bank ${i}`, done: false });
+    const groups = buildPaletteItems(many, 'bank');
+    assert.ok(groups.some((g) => g.group === 'Tasks (5 of 8)'));
   });
 
   it('returns no groups when nothing matches', () => {

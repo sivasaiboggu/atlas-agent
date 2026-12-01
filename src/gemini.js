@@ -1,8 +1,8 @@
 // Atlas — Google Gemini API client (streaming, browser fetch).
 // No key is bundled. The caller passes the user's own free key.
 // Endpoints: v1beta streamGenerateContent with alt=sse.
-// Supports plain chat (streamReply) and the agent loop (streamGenerate
-// with tools + systemInstruction), which can return functionCall parts.
+// The app sends every turn through streamGenerate with tools +
+// systemInstruction, which can return functionCall parts.
 // Errors are surfaced as plain text from the API, never hidden or faked:
 //   400 API_KEY_INVALID -> the key is wrong
 //   404                 -> the model name is not available for this key
@@ -20,20 +20,6 @@ export function isValidModel(model) {
 
 export function modelLabel(model) {
   return MODELS.find((m) => m.id === model)?.label ?? model;
-}
-
-export function buildRequestBody(history, userText) {
-  const contents = history
-    .filter((m) => m.role === 'user' || m.role === 'assistant')
-    .map((m) => ({
-      role: m.role === 'assistant' ? 'model' : 'user',
-      parts: [{ text: m.text }],
-    }));
-  contents.push({ role: 'user', parts: [{ text: userText }] });
-  return {
-    contents,
-    generationConfig: { temperature: 0.7, maxOutputTokens: 8192 },
-  };
 }
 
 export function streamUrl(model, apiKey) {
@@ -127,7 +113,7 @@ export function formatUsage(usage) {
   if (usage.prompt != null) parts.push(`${usage.prompt} in`);
   if (usage.candidates != null) parts.push(`${usage.candidates} out`);
   if (usage.total != null) parts.push(`${usage.total}`);
-  return parts.length ? `${parts.join(' · ')} tokens` : '';
+  return parts.length ? `${parts.join(', ')} tokens` : '';
 }
 
 function assertKeyAndModel(model, apiKey) {
@@ -191,21 +177,4 @@ export async function streamGenerate({ model, apiKey, body, signal, fetchImpl = 
     }
   }
   return { text: full, functionCalls, usage };
-}
-
-// Stream a plain chat reply. onToken(textSoFar) is called as text arrives.
-// onUsage(usage) is called if Google reports token counts.
-// Returns the full text. Throws GeminiError on failure.
-// `fetchImpl` is injectable for tests.
-export async function streamReply({ model, apiKey, history, userText, signal, fetchImpl = fetch, onToken = () => {}, onUsage = () => {} }) {
-  const { text, usage } = await streamGenerate({
-    model,
-    apiKey,
-    body: buildRequestBody(history, userText),
-    signal,
-    fetchImpl,
-    onToken,
-    onUsage,
-  });
-  return { text, usage };
 }

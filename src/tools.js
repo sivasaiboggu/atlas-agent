@@ -7,6 +7,8 @@
 export const MAX_SEARCH_RESULTS = 5;
 export const MAX_PAGE_CHARS = 8000;
 export const MAX_FILE_CHARS = 20000; // must match the attach cap in src/app.js and the README
+export const FETCH_TIMEOUT_MS = 15000;
+export const MAX_FETCH_BYTES = 1000000;
 
 // ---------- URL builders (pure) ----------
 
@@ -127,7 +129,9 @@ export function calculate(expression) {
     const start = i;
     while (/[0-9.]/.test(src[i] || '')) i += 1;
     if (i === start) throw new Error(`Expected a number at position ${start + 1}.`);
-    const value = Number(src.slice(start, i));
+    const raw = src.slice(start, i);
+    if (!/^\d+(\.\d+)?$|^\.\d+$/.test(raw)) throw new Error('That is not a valid number. Check the digits and try again.');
+    const value = Number(raw);
     if (!Number.isFinite(value)) throw new Error('That number is too large to work with.');
     return value;
   }
@@ -139,31 +143,36 @@ export function calculate(expression) {
       if (!eat(')')) throw new Error('Missing a closing bracket.');
       return value;
     }
-    if (eat('-')) return -parsePrimary();
-    if (eat('+')) return parsePrimary();
     return parseNumber();
+  }
+  // Unary minus binds looser than a power, so -2^2 is -(2^2).
+  function parseUnary() {
+    skip();
+    if (eat('-')) return -parseUnary();
+    if (eat('+')) return parseUnary();
+    return parsePower();
   }
   function parsePower() {
     let base = parsePrimary();
     skip();
     if (eat('^')) {
-      const exp = parsePower();
+      const exp = parseUnary();
       base = Math.pow(base, exp);
       if (!Number.isFinite(base)) throw new Error('That power is too large to work with.');
     }
     return base;
   }
   function parseTerm() {
-    let value = parsePower();
+    let value = parseUnary();
     for (;;) {
       skip();
-      if (eat('*')) value *= parsePower();
+      if (eat('*')) value *= parseUnary();
       else if (eat('/')) {
-        const d = parsePower();
+        const d = parseUnary();
         if (d === 0) throw new Error('Cannot divide by zero.');
         value /= d;
       } else if (eat('%')) {
-        const d = parsePower();
+        const d = parseUnary();
         if (d === 0) throw new Error('Cannot divide by zero.');
         value %= d;
       } else break;
@@ -310,6 +319,19 @@ export function validateToolCall(name, args) {
   return { ok: true, args: a };
 }
 
+// Walk RelatedTopics, including grouped entries shaped
+// { Name, Topics: [...] } whose own Text is empty.
+function collectDuckTopics(topics, results) {
+  for (const topic of topics || []) {
+    if (results.length >= MAX_SEARCH_RESULTS) return;
+    if (Array.isArray(topic?.Topics)) {
+      collectDuckTopics(topic.Topics, results);
+      continue;
+    }
+    if (topic?.Text && topic?.FirstURL) results.push({ title: topic.Text.split(' - ')[0], snippet: topic.Text, url: topic.FirstURL });
+  }
+}
+
 // ---------- executors ----------
 // ctx: { fetchImpl, taskStore, noteStore, attachedFile, openUrl }
 // Each executor returns { ok, summary, data } — data is JSON-safe and small,
@@ -342,10 +364,7 @@ async function execWebSearch(args, ctx) {
     if (data?.AbstractText) {
       results.push({ title: data.Heading || query, snippet: data.AbstractText, url: data.AbstractURL || '' });
     }
-    for (const topic of data?.RelatedTopics || []) {
-      if (results.length >= MAX_SEARCH_RESULTS) break;
-      if (topic?.Text && topic?.FirstURL) results.push({ title: topic.Text.split(' - ')[0], snippet: topic.Text, url: topic.FirstURL });
-    }
+    collectDuckTopics(data?.RelatedTopics, results);
     if (results.length) {
       return { ok: true, summary: `Found ${results.length} result${results.length === 1 ? '' : 's'} for "${query}" (DuckDuckGo).`, data: { source: 'duckduckgo', query, results } };
     }
@@ -357,23 +376,73 @@ async function execWebSearch(args, ctx) {
 
 async function execFetchPage(args, ctx) {
   const fetchImpl = ctx.fetchImpl || fetch;
-  const fetchOpts = ctx.signal ? { signal: ctx.signal } : undefined;
+  const timeoutMs = ctx.fetchTimeoutMs || FETCH_TIMEOUT_MS;
+  const maxBytes = ctx.maxFetchBytes || MAX_FETCH_BYTES;
   const url = String(args.url).trim();
+  const timeout = new AbortController();
+  const timer = setTimeout(() => timeout.abort(), timeoutMs);
+  const signals = [timeout.signal];
+  if (ctx.signal) signals.push(ctx.signal);
+  const signal = typeof AbortSignal.any === 'function' ? AbortSignal.any(signals) : timeout.signal;
   let res;
   try {
-    res = await fetchImpl(url, fetchOpts);
+    res = await fetchImpl(url, { signal });
   } catch (err) {
+    clearTimeout(timer);
+    if (timeout.signal.aborted && !ctx.signal?.aborted) {
+      return { ok: false, summary: `Fetching ${url} timed out after ${timeoutMs / 1000} seconds. The page was not read.`, data: { url, error: 'timeout' } };
+    }
     return { ok: false, summary: `Could not fetch ${url} — the site or the network blocked the read (${err.message}). The page was not read, so I will not describe its content.`, data: { url, error: 'fetch blocked', detail: err.message } };
   }
   if (!res.ok) {
+    clearTimeout(timer);
     return { ok: false, summary: `Fetching ${url} returned HTTP ${res.status}. The page was not read.`, data: { url, error: `HTTP ${res.status}` } };
   }
-  const html = await res.text();
+  let html;
+  try {
+    if (res.body && typeof res.body.getReader === 'function') {
+      html = await readBodyCapped(res.body, maxBytes);
+    } else {
+      html = await res.text();
+      if (html.length > maxBytes) throw new Error('too-large');
+    }
+  } catch (err) {
+    clearTimeout(timer);
+    if (err.message === 'too-large') {
+      return { ok: false, summary: `That page is too large to read (over ${Math.round(maxBytes / 1000)} KB downloaded). The page was not read.`, data: { url, error: 'too large' } };
+    }
+    if (timeout.signal.aborted && !ctx.signal?.aborted) {
+      return { ok: false, summary: `Fetching ${url} timed out after ${timeoutMs / 1000} seconds. The page was not read.`, data: { url, error: 'timeout' } };
+    }
+    return { ok: false, summary: `Could not read ${url} (${err.message}). The page was not read.`, data: { url, error: 'read failed', detail: err.message } };
+  }
+  clearTimeout(timer);
   const text = stripHtmlToText(html);
   if (!text) {
     return { ok: false, summary: `Fetched ${url} but found no readable text on it.`, data: { url, error: 'no readable text' } };
   }
   return { ok: true, summary: `Read ${text.length} characters from ${url}.`, data: { url, text } };
+}
+
+// Read a response body up to maxBytes, then stop. Throws
+// 'too-large' past the cap instead of holding the whole page.
+async function readBodyCapped(body, maxBytes) {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let html = '';
+  let bytes = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    bytes += value ? value.byteLength : 0;
+    if (bytes > maxBytes) {
+      try { await reader.cancel(); } catch (err) { /* already closed */ }
+      throw new Error('too-large');
+    }
+    html += decoder.decode(value, { stream: true });
+  }
+  html += decoder.decode();
+  return html;
 }
 
 async function execGetWeather(args, ctx) {
@@ -434,6 +503,9 @@ function execNotes(args, ctx) {
   if (args.action === 'save') {
     const note = store.add(String(args.title || '').trim(), String(args.text || '').trim());
     if (!note) return { ok: false, summary: 'A note needs a title and some text.', data: { error: 'empty note' } };
+    if (note.truncated) {
+      return { ok: true, summary: `Saved note: "${note.title}" (kept the first 20,000 characters — the rest did not fit).`, data: { note, truncated: true } };
+    }
     return { ok: true, summary: `Saved note: "${note.title}".`, data: { note } };
   }
   if (args.action === 'list') {
@@ -451,12 +523,25 @@ function execNotes(args, ctx) {
 function execDraftEmail(args, ctx) {
   const url = buildGmailComposeUrl({ to: args.to, subject: args.subject, body: args.body });
   if (typeof ctx.openUrl === 'function') {
-    try { ctx.openUrl(url); } catch (err) { /* the trace still carries the link */ }
+    try {
+      ctx.openUrl(url);
+    } catch (err) {
+      return {
+        ok: false,
+        summary: `The draft for ${args.to} is ready but the compose window did not open (${err.message || 'popup blocked'}). Open the link in the trace to review and send it from Gmail. It is a draft, not a sent mail.`,
+        data: { to: args.to, subject: args.subject, body: args.body, composeUrl: url, sent: false, opened: false },
+      };
+    }
+    return {
+      ok: true,
+      summary: `Draft ready for ${args.to} — it opened in Gmail compose. It is a draft, not a sent mail: review it and send it from Gmail.`,
+      data: { to: args.to, subject: args.subject, body: args.body, composeUrl: url, sent: false, opened: true },
+    };
   }
   return {
     ok: true,
-    summary: `Draft ready for ${args.to} — it opened in Gmail compose. It is a draft, not a sent mail: review it and send it from Gmail.`,
-    data: { to: args.to, subject: args.subject, body: args.body, composeUrl: url, sent: false },
+    summary: `Draft ready for ${args.to} — open the compose link to review and send it from Gmail. It is a draft, not a sent mail.`,
+    data: { to: args.to, subject: args.subject, body: args.body, composeUrl: url, sent: false, opened: false },
   };
 }
 
