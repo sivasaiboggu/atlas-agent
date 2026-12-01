@@ -69,7 +69,7 @@ describe('layout guards', () => {
   });
 
   it('keeps code blocks inside the column (no mobile clip)', () => {
-    assert.ok(css.includes('.code-block { margin: 0 0 14px; border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; max-width: 100%; }'));
+    assert.ok(css.includes('.code-block { margin: 0 0 16px; border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; max-width: 100%; }'));
     assert.ok(css.includes('max-width: 100%;\n  background: var(--code-bg);'));
     // The head label truncates instead of pushing the Copy button out
     // of the block, and the flex min-width chain stops a long line in
@@ -173,13 +173,28 @@ describe('layout guards', () => {
     assert.ok(!css.includes('#191c12'), 'wave-3 olive canvas still in the stylesheet');
   });
 
-  it('uses one typeface, Space Grotesk, and no second face', () => {
+  it('uses one interface typeface, Space Grotesk, with a serif display face and a script accent for large headlines only', () => {
     assert.ok(html.includes('family=Space+Grotesk'), 'Space Grotesk font link missing');
     assert.ok(css.includes('--font-text: "Space Grotesk"'));
+    assert.ok(html.includes('family=Newsreader'), 'Newsreader display face missing');
+    assert.ok(html.includes('family=Great+Vibes'), 'script accent face missing');
+    assert.ok(css.includes('--font-display: "Newsreader"'), 'display face token missing');
+    assert.ok(css.includes('--font-script: "Great Vibes"'), 'script accent token missing');
+    assert.ok(css.includes('.home-head h1 { font-family: var(--font-display);'), 'home headline is not in the display face');
+    assert.ok(css.includes('.home-date { font-family: var(--font-script);'), 'home date line is not in the script accent');
     assert.ok(!css.includes('font-mono'), 'second font family still in the stylesheet');
     assert.ok(!html.includes('IBM+Plex+Sans'), 'IBM Plex Sans still loaded');
     assert.ok(!html.includes('JetBrains+Mono'), 'JetBrains Mono still loaded');
     assert.ok(!html.includes('family=Inter'), 'Inter still loaded');
+  });
+
+  it('shows the murk map sheet on Home, drawn in code', () => {
+    assert.ok(css.includes('.map-scene'), 'map scene style missing');
+    assert.ok(css.includes('.scene-route'), 'scene route style missing');
+    assert.ok(css.includes('@keyframes scene-route-draw'), 'scene route draw missing');
+    const appJs = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
+    assert.ok(appJs.includes("className = 'map-scene'"), 'home never renders the map scene');
+    assert.ok(appJs.includes('scene-route'), 'scene route missing from the home render');
   });
 
   it('draws the faint map grid on the canvas', () => {
@@ -229,7 +244,7 @@ describe('layout guards', () => {
 
   it('keeps motion on one duration palette (motion-design)', () => {
     assert.ok(css.includes('--dur-quick: 150ms;'), 'quick duration token missing');
-    assert.ok(css.includes('--dur-standard: 250ms;'), 'standard duration token missing');
+    assert.ok(css.includes('--dur-standard: 300ms;'), 'standard duration token missing');
     assert.ok(css.includes('--dur-slow: 400ms;'), 'slow duration token missing');
     assert.ok(css.includes('animation: route-draw var(--dur-slow) var(--ease-out) 100ms forwards;'), 'route draw is not on the slow token with its 100ms delay');
     assert.ok(css.includes('animation: plan-in var(--dur-standard) var(--ease-out);'), 'plan entrance is not on the standard token');

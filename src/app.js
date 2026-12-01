@@ -170,13 +170,6 @@ function timeAgo(ts) {
   return d === 1 ? 'yesterday' : `${d}d ago`;
 }
 
-function greeting() {
-  const h = new Date().getHours();
-  if (h < 12) return 'Good morning.';
-  if (h < 18) return 'Good afternoon.';
-  return 'Good evening.';
-}
-
 function applyTheme() {
   const theme = state.settings.theme || 'dark';
   document.documentElement.setAttribute('data-theme', theme);
@@ -238,9 +231,38 @@ function renderHome() {
   root.innerHTML = '';
 
   const head = el('div', 'home-head');
-  head.appendChild(el('h1', null, greeting()));
+  head.appendChild(el('h1', null, 'Today'));
   head.appendChild(el('p', 'home-date', new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })));
   root.appendChild(head);
+
+  // The map sheet on the wall: a dark pond drawn in code, lily pads,
+  // one white water lily, and the khaki route crossing it.
+  const scene = document.createElement('figure');
+  scene.className = 'map-scene';
+  scene.setAttribute('aria-hidden', 'true');
+  scene.innerHTML =
+    '<svg viewBox="0 0 720 180" preserveAspectRatio="xMidYMid slice">' +
+    '<rect width="720" height="180" fill="var(--surface)"/>' +
+    '<g fill="none" stroke="var(--border)" stroke-width="1">' +
+    '<path d="M-10 40 C 140 20, 260 60, 420 36 S 660 20, 730 44"/>' +
+    '<path d="M-10 78 C 160 58, 300 96, 460 74 S 640 62, 730 82"/>' +
+    '<path d="M-10 158 C 180 138, 340 172, 500 150 S 660 142, 730 160"/>' +
+    '</g>' +
+    '<ellipse cx="520" cy="118" rx="190" ry="44" fill="var(--code-bg)"/>' +
+    '<g fill="var(--surface-2)" stroke="var(--border-strong)" stroke-width="1">' +
+    '<ellipse cx="430" cy="112" rx="34" ry="12"/>' +
+    '<ellipse cx="560" cy="132" rx="42" ry="13"/>' +
+    '<ellipse cx="640" cy="104" rx="28" ry="10"/>' +
+    '</g>' +
+    '<g fill="var(--text)"><ellipse cx="560" cy="128" rx="7" ry="4"/><ellipse cx="560" cy="122" rx="4" ry="7"/><ellipse cx="554" cy="126" rx="6" ry="4"/><ellipse cx="566" cy="126" rx="6" ry="4"/></g>' +
+    '<circle cx="560" cy="126" r="3" fill="var(--accent)"/>' +
+    '<g fill="none" stroke="var(--border-strong)" stroke-width="1"><circle cx="96" cy="44" r="16"/><path d="M96 24v8M96 56v8M76 44h8M108 44h8"/></g>' +
+    '<path class="scene-route" d="M28 152 C 180 128, 300 148, 430 108 S 600 66, 692 52" fill="none" stroke="var(--accent)" stroke-width="2" pathLength="100"/>' +
+    '<circle cx="300" cy="138" r="4" fill="var(--ok)"/>' +
+    '<circle cx="430" cy="108" r="4" fill="var(--ok)"/>' +
+    '<circle cx="692" cy="52" r="5" fill="var(--accent)"/>' +
+    '</svg>';
+  root.appendChild(scene);
 
   const stats = el('div', 'stat-row');
   const stat = (n, label) => {
@@ -1065,7 +1087,7 @@ function emptyStateNode() {
   const hasKey = Boolean((state.settings.apiKey || '').trim());
   empty.innerHTML =
     '<div class="empty-mark" aria-hidden="true">A</div>' +
-    '<h1>What should I do?</h1>' +
+    '<h1>What should I <span class="script-accent">do?</span></h1>' +
     (hasKey
       ? '<p>Type a request below, or pick one.</p>'
       : '<p>Add your free Gemini key in <a href="#" id="emptySettingsLink">Settings</a> first. It takes a minute, then ask away.</p>');
