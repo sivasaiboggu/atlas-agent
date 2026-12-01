@@ -1,7 +1,7 @@
 /* Hallmark · checked: 2026-12-01 · genre: mission-console (inferred) · shape: app screen
  * floor: 0 FAIL · fixed: 20 FAIL, 6 WARN, 15 REFLEX · notes: 99 24b spacing nudges, on record in docs/redesign/mission-console/README.md
  * built: the project · redesign: polish · posture: restrained · surface: absolute · theme: pinned by the user brief · nav: sidebar · footer: none · hero: app screen · v2.0.0 */
-/* Atlas — tokens (OKLCH with hex fallbacks) + layout.
+/* Atlas: tokens (OKLCH with hex fallbacks) + layout.
    Signature: the desk. Near-black ink-blue canvas, hairline 1px rules,
    one amber accent used sparingly. Two rails: missions on the left and
    one wide centred chat column. The tool trace is an inline timeline
