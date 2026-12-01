@@ -1,7 +1,7 @@
-// Atlas — back up and restore.
+// Atlas: back up and restore.
 // Export downloads every local thing Atlas keeps (chats, tasks, notes,
 // reminders, plans, model + theme) as one JSON file. The API key is
-// never included — a backup must be safe to keep anywhere. Import
+// never included: a backup must be safe to keep anywhere. Import
 // validates the file before touching anything; a bad file changes
 // nothing.
 

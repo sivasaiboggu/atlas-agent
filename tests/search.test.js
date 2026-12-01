@@ -1,4 +1,4 @@
-// Atlas — tests for search everywhere and the command palette.
+// Atlas: tests for search everywhere and the command palette.
 // Run: npm test (node --test tests/*.test.js)
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';

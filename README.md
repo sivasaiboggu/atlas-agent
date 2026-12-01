@@ -2,7 +2,7 @@
 
 A general-purpose everyday agent: job search, mail, web research, tasks,
 notes, files, planning, maths, anything you ask. Dark-first mission
-console: near-black ink-blue canvas, one amber accent, a proper top bar
+console: olive drab canvas with a faint map grid, one signal orange accent, a proper top bar
 with a breadcrumb and a search button, a sectioned sidebar (Home,
 missions, plans, reminders, notes, chats), and one wide centred chat
 column. The tool trace is an inline timeline under each answer, plus an
@@ -211,11 +211,11 @@ for the same reason.
 
 | Pair | Dark | Light | Pass |
 | --- | --- | --- | --- |
-| Text on background | #e8edf2 / #0a0e14 ≈ 16.4:1 | #0b1220 / #ffffff ≈ 18.7:1 | Yes |
-| Muted on background | #9aa7b8 / #0a0e14 ≈ 7.9:1 | #475569 / #ffffff ≈ 7.6:1 | Yes |
-| Faint on background | #7d8aa0 / #0a0e14 ≈ 5.5:1 | #64748b / #ffffff ≈ 4.8:1 | Yes |
-| Amber accent text on background | #f5a524 / #0a0e14 ≈ 9.5:1 | #b45309 / #ffffff ≈ 5.0:1 | Yes |
-| Send button | #1a1206 on #f5a524 ≈ 9.1:1 | #ffffff on #b45309 ≈ 5.0:1 | Yes |
+| Text on background | #edf0e2 / #191c12 ≈ 14.9:1 | #1d2113 / #f4f5ea ≈ 14.9:1 | Yes |
+| Muted on background | #a9b198 / #191c12 ≈ 7.8:1 | #4c5540 / #f4f5ea ≈ 7.1:1 | Yes |
+| Faint on background | #8f9780 / #191c12 ≈ 5.7:1 | #5f6852 / #f4f5ea ≈ 5.3:1 | Yes |
+| Signal orange accent text on background | #ff6a1a / #191c12 ≈ 6.0:1 | #b93c0a / #f4f5ea ≈ 5.1:1 | Yes |
+| Send button | #1d0e03 on #ff6a1a ≈ 6.6:1 | #fff7ed on #b93c0a ≈ 5.3:1 | Yes |
 
 ## Honest limits
 
@@ -255,7 +255,7 @@ for the same reason.
   account, no server. Clearing browser data erases them; "Erase everything"
   in Settings does the same on purpose: chats, tasks, notes, reminders and
   plans. A JSON backup (above) is the way to keep a copy.
-- **Fonts come from Google Fonts** (Inter + JetBrains Mono). Offline they
+- **Fonts come from Google Fonts** (IBM Plex Sans, one family for everything). Offline they
   fall back to system fonts; everything still works.
 - **Pushed to GitHub** (`sivasaiboggu/atlas-agent`, `main`). Pages is not
   enabled yet, Siva must enable it in Settings → Pages.

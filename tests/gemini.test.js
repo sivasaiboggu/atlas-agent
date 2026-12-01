@@ -1,4 +1,4 @@
-// Atlas — tests for the Gemini streaming client (agent loop).
+// Atlas: tests for the Gemini streaming client (agent loop).
 // Run: npm test (node --test tests/*.test.js)
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -102,7 +102,7 @@ describe('errorFromResponse', () => {
   });
 });
 
-describe('streamGenerate — errors and aborts', () => {
+describe('streamGenerate: errors and aborts', () => {
   it('streams text and calls onToken with the running total', async () => {
     const stream = sseStream([
       'data: {"candidates":[{"content":{"parts":[{"text":"Hello "}]}}]}\n',

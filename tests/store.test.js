@@ -1,4 +1,4 @@
-// Atlas — tests for the conversation store.
+// Atlas: tests for the conversation store.
 // Run: npm test (node --test tests/*.test.js)
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -7,7 +7,7 @@ import {
   emptyState, createConversation, getConversation, getActive, setActive,
   addMessage, renameConversation, deleteConversation,
   searchConversations, sortConversations, titleFromText,
-  loadState, saveState, clearState,
+  loadState, saveState, clearState, sanitizeConversation,
 } from '../src/store.js';
 
 function memoryStorage(seed = null) {
@@ -109,6 +109,36 @@ describe('conversations', () => {
     assert.deepEqual(searchConversations(state, 'EGG').map((c) => c.id), [b.id]);
     assert.deepEqual(searchConversations(state, 'zzz'), []);
     assert.equal(searchConversations(state, '').length, 2);
+  });
+});
+
+describe('sanitizeConversation', () => {
+  it('keeps a plan id on an assistant message across a reload', () => {
+    // A plan card in the chat renders from msg.planId. If the load
+    // step drops it, the card never shows again after a reload even
+    // though the plan itself is still stored.
+    const raw = JSON.stringify({
+      version: 1,
+      settings: {},
+      conversations: [{
+        id: 'c1', title: 'Sample chat', createdAt: 1, updatedAt: 1,
+        messages: [
+          { role: 'user', text: 'Check the weather', usage: null, error: null, trace: null, ts: 1 },
+          { role: 'assistant', text: 'Done.', usage: null, error: null, trace: [], planId: 'p1', ts: 2 },
+        ],
+      }],
+      activeId: 'c1',
+    });
+    const state = loadState(memoryStorage(raw));
+    assert.equal(state.conversations[0].messages[1].planId, 'p1');
+  });
+
+  it('drops a plan id that is not a string', () => {
+    const conv = sanitizeConversation({
+      id: 'c1', title: 'Sample chat',
+      messages: [{ role: 'assistant', text: 'Done.', planId: 42 }],
+    });
+    assert.equal(conv.messages[0].planId, null);
   });
 });
 

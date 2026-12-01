@@ -1,9 +1,9 @@
-// Atlas — mission plans.
+// Atlas: plans.
 // A plan is the numbered list of steps for one agent turn: each tool
 // call becomes a step, checked off as its tool finishes. Plans persist
 // in localStorage so the left rail can show progress ("2 of 4") after
 // the turn is over. A plan is only created once a turn actually calls
-// a tool — plain answers have no plan.
+// a tool: plain answers have no plan.
 
 import { newId } from './store.js';
 
@@ -61,6 +61,19 @@ export function planStepLabel(name, args = {}) {
     default:
       return String(name);
   }
+}
+
+// Plain-words rendering of a step's arguments for the Steps drawer.
+// Flat values read as `key: value` pairs; nested values keep JSON
+// because there is no honest plain form for them. Empty args read
+// as nothing, so the drawer never shows bare braces.
+export function formatStepArgs(args = {}) {
+  const a = args || {};
+  const parts = Object.entries(a).map(([key, value]) => {
+    if (value !== null && typeof value === 'object') return `${key}: ${JSON.stringify(value)}`;
+    return `${key}: ${String(value).slice(0, 80)}`;
+  });
+  return parts.join(' · ');
 }
 
 export function planProgress(plan) {

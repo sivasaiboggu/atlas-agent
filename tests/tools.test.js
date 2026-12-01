@@ -1,4 +1,4 @@
-// Atlas — tests for the tool registry and executors.
+// Atlas: tests for the tool registry and executors.
 // Run: npm test (node --test tests/*.test.js)
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
@@ -169,7 +169,7 @@ describe('weatherDescription', () => {
   });
 });
 
-describe('executeTool — web_search', () => {
+describe('executeTool: web_search', () => {
   it('returns Wikipedia results when they exist', async () => {
     const fetchImpl = jsonFetch({
       query: { search: [
@@ -218,7 +218,7 @@ describe('executeTool — web_search', () => {
   });
 });
 
-describe('executeTool — fetch_page', () => {
+describe('executeTool: fetch_page', () => {
   it('returns stripped text from a readable page', async () => {
     const out = await executeTool('fetch_page', { url: 'https://example.com' }, { fetchImpl: textFetch('<h1>Hi</h1><p>Some words here.</p>') });
     assert.equal(out.ok, true);
@@ -270,7 +270,7 @@ describe('executeTool — fetch_page', () => {
   });
 });
 
-describe('executeTool — get_weather', () => {
+describe('executeTool: get_weather', () => {
   it('geocodes then reports the forecast', async () => {
     const fetchImpl = async (url) => {
       if (url.includes('geocoding')) {
@@ -294,13 +294,13 @@ describe('executeTool — get_weather', () => {
   });
 });
 
-describe('executeTool — tasks and notes', () => {
+describe('executeTool: tasks and notes', () => {
   it('says when a note was saved cut at the cap', async () => {
     const ctx = { noteStore: createNoteStore(memoryStorage()) };
     const out = await executeTool('notes', { action: 'save', title: 'Long', text: 'y'.repeat(20050) }, ctx);
     assert.equal(out.ok, true);
     assert.equal(out.data.truncated, true);
-    assert.match(out.summary, /kept the first 20,000 characters/);
+    assert.match(out.summary, /Kept the first 20,000 characters/);
   });
 
   it('adds, lists and completes tasks through the store', async () => {
@@ -336,7 +336,7 @@ describe('executeTool — tasks and notes', () => {
   });
 });
 
-describe('executeTool — draft_email', () => {
+describe('executeTool: draft_email', () => {
   it('builds the compose URL and never claims the mail was sent', async () => {
     let opened = null;
     const out = await executeTool('draft_email', { to: 'a@b.com', subject: 'Hi', body: 'Hello there' }, { openUrl: (u) => { opened = u; } });
@@ -362,11 +362,11 @@ describe('executeTool — draft_email', () => {
     const out = await executeTool('draft_email', { to: 'a@b.com', subject: 'Hi', body: 'Hello there' }, {});
     assert.equal(out.ok, true);
     assert.equal(out.data.opened, false);
-    assert.match(out.summary, /open the compose link/);
+    assert.match(out.summary, /Open the compose link/);
   });
 });
 
-describe('executeTool — calculate and read_file', () => {
+describe('executeTool: calculate and read_file', () => {
   it('evaluates arithmetic through the executor', async () => {
     const out = await executeTool('calculate', { expression: '(240 + 35) * 1.18' }, {});
     assert.equal(out.ok, true);
@@ -389,7 +389,7 @@ describe('executeTool — calculate and read_file', () => {
 
   it('reads the full 20,000 characters the app attaches (not a smaller cap)', async () => {
     // The attach step in app.js keeps the first 20,000 characters and tells
-    // the user that many will be read — read_file must honour the same cap.
+    // the user that many will be read: read_file must honour the same cap.
     assert.equal(MAX_FILE_CHARS, 20000);
     const text = 'y'.repeat(20000);
     const out = await executeTool('read_file', { question: 'Summarise this' }, { attachedFile: { name: 'notes.txt', text } });

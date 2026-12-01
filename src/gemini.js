@@ -1,4 +1,4 @@
-// Atlas — Google Gemini API client (streaming, browser fetch).
+// Atlas: Google Gemini API client (streaming, browser fetch).
 // No key is bundled. The caller passes the user's own free key.
 // Endpoints: v1beta streamGenerateContent with alt=sse.
 // The app sends every turn through streamGenerate with tools +
@@ -46,7 +46,7 @@ export async function errorFromResponse(res) {
   } catch (err) { /* body is not JSON */ }
   const status = res.status;
   if (status === 400 && (/API key not valid/i.test(detail) || /API_KEY_INVALID/i.test(detail) || /API_KEY_INVALID/i.test(statusText))) {
-    return new GeminiError('That API key looks wrong. Check it in Settings — get a free key at Google AI Studio.', 400, 'API_KEY_INVALID');
+    return new GeminiError('That API key looks wrong. Check it in Settings. Get a free key at Google AI Studio.', 400, 'API_KEY_INVALID');
   }
   if (status === 404) {
     return new GeminiError(`Google says this model is not available (${detail || 'not found'}). Check the model is enabled for your key in Google AI Studio, or try a new free key.`, 404, 'MODEL_NOT_FOUND');
@@ -59,7 +59,7 @@ export async function errorFromResponse(res) {
 
 // Parse one SSE chunk. Returns { text, functionCalls, usage, done, error }.
 // `buffer` is the leftover partial line from the previous chunk.
-// functionCalls is [{ name, args }] — args is an object (parsed from
+// functionCalls is [{ name, args }]. Args is an object (parsed from
 // JSON when the API sends it as a string).
 export function parseSseChunk(chunkText, buffer = '') {
   const combined = buffer + chunkText;
@@ -78,7 +78,7 @@ export function parseSseChunk(chunkText, buffer = '') {
     try {
       data = JSON.parse(payload);
     } catch (err) {
-      continue; // partial JSON — wait for the rest in the next chunk
+      continue; // partial JSON. Wait for the rest in the next chunk
     }
     if (data.error) {
       error = data.error.message || data.error.status || 'Unknown streaming error';

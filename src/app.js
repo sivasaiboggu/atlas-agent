@@ -1,5 +1,5 @@
-// Atlas — UI wiring. Plain DOM, no framework.
-// The centre is an agent chat: every send runs the Gemini tool loop
+// Atlas: UI wiring. Plain DOM, no framework.
+// The centre is a chat: every send runs the Gemini tool loop
 // (src/agent.js). Tools run for real in this browser and the answer is
 // written from their results. Without a key the app says so plainly and
 // never invents a reply.
@@ -11,12 +11,12 @@ import {
   deleteConversation, sortConversations,
   loadState, saveState, clearState, sanitizeConversations,
 } from './store.js';
-import { isValidModel, modelLabel, formatUsage, GeminiError } from './gemini.js';
+import { isValidModel, formatUsage, GeminiError } from './gemini.js';
 import { runAgent } from './agent.js';
 import { executeTool } from './tools.js';
 import { createTaskStore, createNoteStore, TASKS_KEY, NOTES_KEY } from './work.js';
 import { createReminderStore, parseReminder, formatReminderTime, REMINDERS_KEY } from './reminders.js';
-import { createPlanStore, planStepLabel, planProgress, PLANS_KEY } from './plans.js';
+import { createPlanStore, planStepLabel, formatStepArgs, planProgress, PLANS_KEY } from './plans.js';
 import { searchAll, groupLabel } from './search.js';
 import { parseSlash, matchSlashCommands } from './slash.js';
 import { buildPaletteItems, flattenPalette, moveSelection } from './palette.js';
@@ -180,14 +180,14 @@ function greeting() {
 function applyTheme() {
   const theme = state.settings.theme || 'dark';
   document.documentElement.setAttribute('data-theme', theme);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0a0e14' : '#ffffff');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0e1512' : '#f1efe4');
   els.themeBtnLabel.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
 }
 
 function renderKeyState() {
   const key = (state.settings.apiKey || '').trim();
   if (key) {
-    els.keyState.textContent = `Key saved, ${modelLabel(state.settings.model)}`;
+    els.keyState.textContent = 'Key saved';
     els.keyState.classList.add('ok');
   } else {
     els.keyState.textContent = 'No API key set';
@@ -249,13 +249,13 @@ function renderHome() {
     s.appendChild(document.createTextNode(` ${label}`));
     return s;
   };
-  stats.appendChild(stat(open.length, open.length === 1 ? 'open mission' : 'open missions'));
+  stats.appendChild(stat(open.length, open.length === 1 ? 'open task' : 'open tasks'));
   stats.appendChild(stat(dueToday, dueToday === 1 ? 'reminder today' : 'reminders today'));
   stats.appendChild(stat(notes.length, notes.length === 1 ? 'note' : 'notes'));
   stats.appendChild(stat(chats.length, chats.length === 1 ? 'chat' : 'chats'));
   root.appendChild(stats);
 
-  // Today: open missions with progress.
+  // Today: open tasks with progress.
   const today = homeSection('Today', tasks.length ? `${doneCount} of ${tasks.length} done` : null);
   if (tasks.length) {
     const bar = el('div', 'progress-bar');
@@ -265,7 +265,7 @@ function renderHome() {
     today.appendChild(bar);
   }
   if (!open.length) {
-    today.appendChild(el('p', 'home-empty', tasks.length ? 'All missions done.' : 'Nothing open. Add a task in the sidebar.'));
+    today.appendChild(el('p', 'home-empty', tasks.length ? 'All tasks done.' : 'Nothing open. Add a task in the sidebar.'));
   }
   for (const task of open.slice(0, 8)) {
     const row = el('button', 'home-row');
@@ -276,7 +276,7 @@ function renderHome() {
     row.appendChild(el('span', 'home-row-title', task.title));
     row.addEventListener('click', () => {
       taskStore.complete(task.id);
-      renderMissions();
+      renderTasks();
       renderHome();
     });
     today.appendChild(row);
@@ -363,9 +363,9 @@ function renderHome() {
   root.appendChild(actions);
 }
 
-// ---------- missions (tasks) ----------
+// ---------- tasks ----------
 
-function renderMissions() {
+function renderTasks() {
   const tasks = taskStore.list();
   const open = tasks.filter((t) => !t.done).length;
   els.taskCount.textContent = open ? String(open) : '';
@@ -393,7 +393,7 @@ function renderMissions() {
       } else {
         taskStore.complete(task.id);
       }
-      renderMissions();
+      renderTasks();
     });
     li.appendChild(check);
     const title = document.createElement('span');
@@ -408,7 +408,7 @@ function renderMissions() {
     remove.addEventListener('click', () => {
       if (remove.dataset.armed) {
         taskStore.remove(task.id);
-        renderMissions();
+        renderTasks();
         if (view === 'home') renderHome();
       } else {
         remove.dataset.armed = '1';
@@ -431,7 +431,7 @@ function addTaskFromInput() {
   if (!title) return;
   const { task, duplicate } = taskStore.add(title);
   els.taskInput.value = '';
-  renderMissions();
+  renderTasks();
   if (view === 'home') renderHome();
   showToast(duplicate ? 'That task is already on the list' : `Added: ${task.title}`);
 }
@@ -448,6 +448,19 @@ function flashTask(id) {
 
 // ---------- plans ----------
 
+// One status word per plan, for the status tape on plan cards.
+// Failed wins over done, a running step means active, anything else
+// with steps left is waiting.
+function planStatus(plan) {
+  const { done, failed, total } = planProgress(plan);
+  if (failed) return { key: 'failed', label: 'Failed' };
+  if (total && done === total) return { key: 'done', label: 'Done' };
+  if ((plan.steps || []).some((s) => s.status === 'running')) return { key: 'active', label: 'Active' };
+  return { key: 'waiting', label: 'Waiting' };
+}
+
+const seenPlanIds = new Set();
+
 function renderPlans() {
   const plans = planStore.list().slice(0, 5);
   els.planCount.textContent = plans.length ? String(plans.length) : '';
@@ -455,11 +468,17 @@ function renderPlans() {
   els.planList.innerHTML = '';
   for (const plan of plans) {
     const { done, failed, total } = planProgress(plan);
+    const status = planStatus(plan);
     const li = document.createElement('li');
     li.className = 'plan-row';
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'plan-item';
+    btn.className = `plan-item plan-status--${status.key}`;
+    if (!seenPlanIds.has(plan.id)) { btn.classList.add('plan-item-enter'); seenPlanIds.add(plan.id); }
+    const tape = document.createElement('span');
+    tape.className = 'plan-tape-label';
+    tape.textContent = status.label;
+    btn.appendChild(tape);
     const title = document.createElement('span');
     title.className = 'plan-item-title';
     title.textContent = plan.title;
@@ -517,6 +536,8 @@ function renderPlans() {
 
 // ---------- reminders ----------
 
+const seenReminderIds = new Set();
+
 function renderReminders() {
   const items = reminderStore.list();
   const pending = items.filter((r) => r.status === 'pending').length;
@@ -526,6 +547,7 @@ function renderReminders() {
   for (const r of items) {
     const li = document.createElement('li');
     li.className = 'reminder-item' + (r.status === 'fired' ? ' due' : '');
+    if (!seenReminderIds.has(r.id)) { li.classList.add('reminder-enter'); seenReminderIds.add(r.id); }
     const time = document.createElement('span');
     time.className = 'reminder-time';
     time.textContent = formatReminderTime(r.at);
@@ -568,7 +590,7 @@ function maybeAskNotificationPermission() {
   } catch (err) { /* notifications unavailable in this browser */ }
 }
 
-// Fire due reminders. Only runs while Atlas is open — a static page
+// Fire due reminders. Only runs while Atlas is open. A static page
 // cannot wake itself, and the UI says so.
 function checkDueReminders() {
   reminderStore.pruneFired();
@@ -636,7 +658,7 @@ function traceStepNode(step) {
   head.className = 'trace-step-head';
   const name = document.createElement('span');
   name.className = 'trace-step-name';
-  name.textContent = step.name;
+  name.textContent = planStepLabel(step.name, step.args);
   head.appendChild(name);
   const status = document.createElement('span');
   status.textContent = step.status === 'running' ? 'Running' : step.result?.ok === false ? 'Failed' : 'Done';
@@ -647,7 +669,7 @@ function traceStepNode(step) {
   div.appendChild(head);
   const args = document.createElement('div');
   args.className = 'trace-step-args';
-  args.textContent = JSON.stringify(step.args || {});
+  args.textContent = formatStepArgs(step.args || {});
   div.appendChild(args);
   if (step.result) {
     const result = document.createElement('div');
@@ -679,7 +701,7 @@ function renderTraceRail(trace, live = false) {
   if (!steps.length && !trace?.plan) {
     const empty = document.createElement('p');
     empty.className = 'trace-empty';
-    empty.textContent = live ? 'Working…' : 'Nothing traced yet.';
+    empty.textContent = live ? 'Working…' : 'No steps yet.';
     els.traceBody.appendChild(empty);
   }
   for (const step of steps) els.traceBody.appendChild(traceStepNode(step));
@@ -884,12 +906,15 @@ function startRename(item, conv) {
 
 function planCardNode(plan) {
   const { done, failed, total } = planProgress(plan);
+  const status = planStatus(plan);
   const card = document.createElement('div');
-  card.className = 'plan-card';
+  card.className = `plan-card plan-status--${status.key}`;
+  card.classList.add('plan-card-enter');
   card.dataset.planId = plan.id;
   const head = document.createElement('div');
   head.className = 'plan-card-head';
   head.appendChild(el('span', 'plan-card-title', 'Plan'));
+  head.appendChild(el('span', 'plan-tape-label', status.label));
   head.appendChild(el('span', 'plan-card-count', total ? `${done} of ${total}${failed ? `, ${failed} failed` : ''}` : ''));
   card.appendChild(head);
   const list = document.createElement('ol');
@@ -920,7 +945,9 @@ function updatePlanCard(planId) {
   if (!plan) return;
   const old = els.chatRoot.querySelector(`[data-plan-id="${planId}"]`);
   if (!old) return;
-  old.replaceWith(planCardNode(plan));
+  const node = planCardNode(plan);
+  node.classList.remove('plan-card-enter');
+  old.replaceWith(node);
 }
 
 function traceDetailsNode(msg) {
@@ -930,11 +957,11 @@ function traceDetailsNode(msg) {
   details.className = 'msg-trace';
   const summary = document.createElement('summary');
   const label = document.createElement('span');
-  label.textContent = trace.length ? `Tools used — ${trace.length} step${trace.length === 1 ? '' : 's'}` : 'Plan';
+  label.textContent = trace.length ? 'Steps taken' : 'Plan';
   summary.appendChild(label);
   const count = document.createElement('span');
   count.className = 'trace-count';
-  count.textContent = trace.map((s) => s.name).join(', ');
+  count.textContent = trace.length ? `${trace.length} step${trace.length === 1 ? '' : 's'}` : '';
   summary.appendChild(count);
   details.appendChild(summary);
   const body = document.createElement('div');
@@ -1041,7 +1068,7 @@ function emptyStateNode() {
     '<h1>What should I do?</h1>' +
     (hasKey
       ? '<p>Type a request below, or pick one.</p>'
-      : '<p>Add your free Gemini key in <a href="#" id="emptySettingsLink">Settings</a> first — it takes a minute, then ask away.</p>');
+      : '<p>Add your free Gemini key in <a href="#" id="emptySettingsLink">Settings</a> first. It takes a minute, then ask away.</p>');
   const chips = document.createElement('div');
   chips.className = 'chips';
   for (const action of QUICK_ACTIONS) {
@@ -1079,7 +1106,7 @@ function keyNeededNode() {
   box.className = 'key-needed';
   box.innerHTML =
     '<strong>An API key is needed to chat.</strong>' +
-    '<p>This app has no key of its own and never fakes a reply. Paste your free Gemini key in Settings — it stays in this browser.</p>';
+    '<p>This app has no key of its own and never fakes a reply. Paste your free Gemini key in Settings. It stays in this browser.</p>';
   const openBtn = document.createElement('button');
   openBtn.type = 'button';
   openBtn.className = 'btn primary';
@@ -1247,7 +1274,7 @@ async function runAgentTurn({ conv, text, assistantMsg }) {
             renderPlans();
           }
           renderTraceRail(liveTrace, true);
-          renderMissions();
+          renderTasks();
           renderNotes();
         }
       },
@@ -1293,7 +1320,7 @@ async function runAgentTurn({ conv, text, assistantMsg }) {
     persist();
     renderChat();
     renderSidebar();
-    renderMissions();
+    renderTasks();
     renderNotes();
     scrollToBottom(true);
     els.composerInput.focus();
@@ -1301,7 +1328,7 @@ async function runAgentTurn({ conv, text, assistantMsg }) {
 }
 
 async function sendMessage(text) {
-  // "remind me ..." never goes to the model — it is handled here.
+  // "remind me ..." never goes to the model. It is handled here.
   if (/^remind me/i.test(text)) {
     const parsed = parseReminder(text);
     if (parsed.ok) {
@@ -1311,7 +1338,7 @@ async function sendMessage(text) {
       if (view === 'home') renderHome();
       els.composerInput.value = '';
       autoGrow();
-      showToast(reminder ? `Reminder set — ${formatReminderTime(reminder.at)}` : 'That reminder could not be saved.');
+      showToast(reminder ? `Reminder set for ${formatReminderTime(reminder.at)}` : 'That reminder could not be saved.');
       return;
     }
     // A reminder the app could not understand still goes in the
@@ -1433,12 +1460,12 @@ async function handleFilePicked(file) {
   if (!file) return;
   const allowed = /\.(txt|md|csv|json|log)$/i.test(file.name);
   if (!allowed) {
-    showToast('That file type cannot be read — attach a .txt, .md, .csv, .json or .log file');
+    showToast('That file type cannot be read. Attach a .txt, .md, .csv, .json or .log file');
     els.fileInput.value = '';
     return;
   }
   if (file.size > 2_000_000) {
-    showToast('That file is too large — 2 MB is the limit');
+    showToast('That file is too large. 2 MB is the limit');
     els.fileInput.value = '';
     return;
   }
@@ -1449,7 +1476,7 @@ async function handleFilePicked(file) {
       text: text.slice(0, MAX_FILE_CHARS),
       truncated: text.length > MAX_FILE_CHARS,
     });
-    showToast(text.length > MAX_FILE_CHARS ? `Attached ${file.name} — first ${MAX_FILE_CHARS.toLocaleString()} characters will be read` : `Attached ${file.name}`);
+    showToast(text.length > MAX_FILE_CHARS ? `Attached ${file.name}. The first ${MAX_FILE_CHARS.toLocaleString()} characters will be read` : `Attached ${file.name}`);
     els.composerInput.value = `Summarise the attached file ${file.name}`;
     autoGrow();
     els.composerInput.focus();
@@ -1618,7 +1645,7 @@ function initVoice() {
 
 function toggleVoice() {
   if (!voiceInput || !voiceInput.supported) {
-    showToast('Dictation is not supported in this browser — type instead.');
+    showToast('Dictation is not supported in this browser. Type instead.');
     return;
   }
   if (voiceInput.listening) {
@@ -1636,14 +1663,14 @@ function toggleVoice() {
     onError: (code) => {
       els.micBtn.classList.remove('recording');
       showToast(code === 'not-allowed'
-        ? 'Microphone access was blocked — allow it in the browser, or type instead.'
-        : 'Dictation stopped — try again, or type instead.');
+        ? 'Microphone access was blocked. Allow it in the browser, or type instead.'
+        : 'Dictation stopped. Try again, or type instead.');
     },
     onEnd: () => els.micBtn.classList.remove('recording'),
   });
   if (ok) {
     els.micBtn.classList.add('recording');
-    showToast('Listening — speak now.');
+    showToast('Listening. Speak now.');
   }
 }
 
@@ -1692,7 +1719,7 @@ function exportBackup() {
   });
   const date = new Date().toISOString().slice(0, 10);
   downloadFile(`atlas-backup-${date}.json`, JSON.stringify(backup, null, 2));
-  showToast('Backup downloaded — it does not include your API key');
+  showToast('Backup downloaded. It does not include your API key');
 }
 
 function restoreBackup(data) {
@@ -1722,13 +1749,19 @@ function restoreBackup(data) {
   planStore = createPlanStore(storage);
   applyTheme();
   renderKeyState();
-  renderMissions();
+  renderTasks();
   renderNotes();
   renderPlans();
   renderReminders();
   renderSidebar();
   closeSettings();
   showView('home');
+  els.homeRoot.classList.add('view-fade');
+  els.chatRoot.classList.add('view-fade');
+  setTimeout(() => {
+    els.homeRoot.classList.remove('view-fade');
+    els.chatRoot.classList.remove('view-fade');
+  }, 250);
   showToast('Backup restored');
 }
 
@@ -1768,7 +1801,7 @@ function conversationToMarkdown(conv) {
   for (const m of conv.messages) {
     lines.push('', m.role === 'user' ? '## You' : '## Atlas', '', m.text);
     if (m.role === 'assistant' && Array.isArray(m.trace) && m.trace.length) {
-      lines.push('', `Tools used: ${m.trace.map((s) => s.name).join(', ')}`);
+      lines.push('', `Steps taken: ${m.trace.map((s) => planStepLabel(s.name, s.args)).join(', ')}`);
     }
   }
   return lines.join('\n');
@@ -1824,7 +1857,7 @@ els.clearDataBtn.addEventListener('click', () => {
     renderKeyState();
     renderSidebar();
     renderChat();
-    renderMissions();
+    renderTasks();
     renderNotes();
     renderPlans();
     renderReminders();
@@ -1851,7 +1884,7 @@ els.copyLinkBtn.addEventListener('click', async () => {
     return;
   }
   await copyText(conversationToMarkdown(conv));
-  showToast('Chat copied as Markdown');
+  showToast('Chat copied');
 });
 els.exportBtn.addEventListener('click', exportBackup);
 els.importBtn.addEventListener('click', () => {
@@ -1936,7 +1969,7 @@ els.noteModal.addEventListener('click', (ev) => {
   if (ev.target === els.noteModal) closeNote();
 });
 
-// copy buttons inside code blocks (event delegation — code is re-rendered)
+// copy buttons inside code blocks (event delegation: code is re-rendered)
 els.chatRoot.addEventListener('click', async (ev) => {
   const btn = ev.target.closest('[data-copy-code]');
   if (!btn) return;
@@ -1990,7 +2023,7 @@ function init() {
   applyTheme();
   renderKeyState();
   planStore.removeOrphans(state.conversations.map((c) => c.id));
-  renderMissions();
+  renderTasks();
   renderNotes();
   renderPlans();
   renderReminders();

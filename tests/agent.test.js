@@ -1,4 +1,4 @@
-// Atlas — tests for the agent loop.
+// Atlas: tests for the agent loop.
 // The model is mocked with scripted SSE responses; the executor is a
 // stub, so no network or key is needed.
 // Run: npm test (node --test tests/*.test.js)
@@ -42,7 +42,7 @@ function scriptedFetch(specs) {
   };
 }
 
-describe('runAgent — one tool call then an answer', () => {
+describe('runAgent: one tool call then an answer', () => {
   it('calls the tool, feeds the result back, and answers from it', async () => {
     const calls = [];
     const events = [];
@@ -116,7 +116,7 @@ describe('runAgent — one tool call then an answer', () => {
       apiKey: 'KEY',
       history: [],
       userText: 'Read this page',
-      executor: async () => ({ ok: false, summary: 'Could not fetch — blocked.', data: { error: 'blocked' } }),
+      executor: async () => ({ ok: false, summary: 'Could not fetch: blocked.', data: { error: 'blocked' } }),
       fetchImpl,
     });
     assert.match(out.text, /blocked/);

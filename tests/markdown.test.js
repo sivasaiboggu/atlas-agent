@@ -1,4 +1,4 @@
-// Atlas — tests for the safe Markdown renderer.
+// Atlas: tests for the safe Markdown renderer.
 // Run: npm test (node --test tests/*.test.js)
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';

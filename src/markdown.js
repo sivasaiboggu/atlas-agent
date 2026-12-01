@@ -1,9 +1,9 @@
-// Atlas — small, safe Markdown renderer.
+// Atlas: small, safe Markdown renderer.
 // Escapes HTML first, so model output can never inject markup.
 // Supports: fenced code blocks (with language label), inline code,
 // headings, bold, italic, links, unordered/ordered lists, blockquotes,
 // horizontal rules, paragraphs. Everything else stays plain text.
-// No dependencies. Pure functions — tested in tests/markdown.test.js.
+// No dependencies. Pure functions: tested in tests/markdown.test.js.
 
 export function escapeHtml(text) {
   return String(text)
@@ -78,7 +78,7 @@ function renderBlock(chunk, blocks) {
     return restoreCodeBlocks(first, blocks);
   }
 
-  // headings — then keep rendering the lines that follow the heading
+  // headings: then keep rendering the lines that follow the heading
   // in the same chunk instead of dropping them.
   const heading = /^(#{1,3})\s+(.*)$/.exec(first);
   if (heading) {

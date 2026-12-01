@@ -1,9 +1,9 @@
-// Atlas — tests for mission plans: step labels, the store, progress.
+// Atlas: tests for plans: step labels, the store, progress.
 // Run: npm test (node --test tests/*.test.js)
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  planStepLabel, planProgress, createPlanStore, PLANS_KEY,
+  planStepLabel, formatStepArgs, planProgress, createPlanStore, PLANS_KEY,
 } from '../src/plans.js';
 
 function memoryStorage(seed = {}) {
@@ -27,6 +27,19 @@ describe('planStepLabel', () => {
     assert.equal(planStepLabel('notes', { action: 'search', query: 'rent' }), 'Search notes for "rent"');
     assert.equal(planStepLabel('fetch_page', { url: 'https://example.com/a-very-long-path-that-keeps-going' }), 'Read https://example.com/a-very-long-path-that-keeps-going');
     assert.equal(planStepLabel('mystery_tool', {}), 'mystery_tool');
+  });
+});
+
+describe('formatStepArgs', () => {
+  it('renders flat arguments as plain key value pairs', () => {
+    assert.equal(formatStepArgs({ place: 'Hyderabad' }), 'place: Hyderabad');
+    assert.equal(
+      formatStepArgs({ to: 'a@b.com', subject: 'Hello' }),
+      'to: a@b.com · subject: Hello',
+    );
+    assert.equal(formatStepArgs({}), '');
+    assert.equal(formatStepArgs(null), '');
+    assert.equal(formatStepArgs({ nested: { a: 1 } }), 'nested: {"a":1}');
   });
 });
 

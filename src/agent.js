@@ -1,4 +1,4 @@
-// Atlas — the agent loop.
+// Atlas: the agent loop.
 // Turns a user message into: plan text (optional), tool calls, real tool
 // results, and a final answer written from those results. The model is
 // only ever given what the tools actually returned; it never sees
@@ -15,14 +15,14 @@ export const MAX_AGENT_TURNS = 6;
 export const MAX_HISTORY_MESSAGES = 20;
 
 export const SYSTEM_INSTRUCTION =
-  'You are Atlas, a general-purpose everyday agent. You help with anything the user asks: ' +
+  'You are Atlas, a general-purpose helper. You help with anything the user asks: ' +
   'job search, mail, web research, tasks, notes, files, planning, maths, and general questions. ' +
   'You have tools: web_search, fetch_page, get_weather, tasks, notes, draft_email, calculate, read_file. ' +
-  'Use a tool whenever the user asks for something a tool can do — look up facts instead of guessing, ' +
+  'Use a tool whenever the user asks for something a tool can do. Look up facts instead of guessing, ' +
   'check the weather instead of estimating, draft a mail instead of writing it as plain text. ' +
   'When a tool returns a result, answer from that result and say where it came from. ' +
   'If a tool fails, say so plainly and say what you could not do. ' +
-  'Never invent a fact, a link, a number or a sent mail. A mail draft is not a sent mail — say so. ' +
+  'Never invent a fact, a link, a number or a sent mail. A mail draft is not a sent mail. Say so. ' +
   'Keep answers short and direct. Do not use emojis or marketing language.';
 
 // Build the contents array for the API from chat history + the new
@@ -70,11 +70,11 @@ export function buildAgentBody(history, userText) {
 
 // Run one agent turn.
 // onEvent receives:
-//   { type: 'plan', text }              — model text that came with tool calls
-//   { type: 'toolcall', name, args }    — before a tool runs
-//   { type: 'toolresult', step }        — after a tool runs; step = { name, args, result }
-//   { type: 'text', text }              — streaming text of the current turn
-// Returns { text, usage, trace } — trace is [{ name, args, result }].
+//   { type: 'plan', text }              model text that came with tool calls
+//   { type: 'toolcall', name, args }    before a tool runs
+//   { type: 'toolresult', step }        after a tool runs; step = { name, args, result }
+//   { type: 'text', text }              streaming text of the current turn
+// Returns { text, usage, trace }. Trace is [{ name, args, result }].
 // executor defaults to the real executeTool; pass a stub in tests.
 // Throws GeminiError on API failure (or AbortError when stopped).
 export async function runAgent({

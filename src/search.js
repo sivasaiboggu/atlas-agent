@@ -1,4 +1,4 @@
-// Atlas — search everywhere.
+// Atlas: search everywhere.
 // One search across chats (titles + message text), tasks and notes.
 // Fuzzy: an exact phrase scores highest; a subsequence match (typed
 // letters in order) still finds things. Returns grouped results with
@@ -77,7 +77,7 @@ export function groupLabel(label, shown, total) {
   return total > shown ? `${label} (${shown} of ${total})` : `${label} (${total})`;
 }
 
-// data: { conversations, tasks, notes } — plain arrays from the stores.
+// data: { conversations, tasks, notes }: plain arrays from the stores.
 // Returns { chats: [], tasks: [], notes: [], total, counts }.
 // counts and total are the real match counts, computed before the
 // per-group cap is applied.

@@ -1,4 +1,4 @@
-// Atlas — conversation store.
+// Atlas: conversation store.
 // Pure state + a tiny storage adapter, so the logic is testable without
 // a browser. All persistence is localStorage; nothing leaves the machine.
 // Shape:
@@ -133,6 +133,7 @@ export function sanitizeConversation(conv) {
       usage: isPlainObject(m.usage) ? m.usage : null,
       error: typeof m.error === 'string' ? m.error : null,
       trace: Array.isArray(m.trace) ? m.trace : null,
+      planId: typeof m.planId === 'string' ? m.planId : null,
       ts: typeof m.ts === 'number' ? m.ts : Date.now(),
     }))
     : [];
@@ -188,6 +189,6 @@ export function saveState(storage, state) {
 export function clearState(storage) {
   try {
     storage.removeItem(STORAGE_KEY);
-  } catch (err) { /* storage unavailable — nothing to clear */ }
+  } catch (err) { /* storage unavailable: nothing to clear */ }
   return emptyState();
 }

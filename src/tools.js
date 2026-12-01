@@ -1,4 +1,4 @@
-// Atlas — tool registry and executors.
+// Atlas: tool registry and executors.
 // Every tool runs in the browser with real data. Nothing is faked:
 // a tool that cannot reach its source says so in its result.
 // Pure functions (URL builders, validators, the calculator) are
@@ -259,7 +259,7 @@ export const TOOL_DECLARATIONS = [
   },
   {
     name: 'draft_email',
-    description: 'Build a mail draft and open it in Gmail compose with the recipient, subject and body filled in. The app cannot send mail by itself — the user reviews and sends from Gmail. Never claim a mail was sent; it was only drafted.',
+    description: 'Build a mail draft and open it in Gmail compose with the recipient, subject and body filled in. The app cannot send mail by itself. The user reviews and sends from Gmail. Never claim a mail was sent; it was only drafted.',
     parameters: {
       type: 'OBJECT',
       properties: {
@@ -334,7 +334,7 @@ function collectDuckTopics(topics, results) {
 
 // ---------- executors ----------
 // ctx: { fetchImpl, taskStore, noteStore, attachedFile, openUrl }
-// Each executor returns { ok, summary, data } — data is JSON-safe and small,
+// Each executor returns { ok, summary, data }. Data is JSON-safe and small,
 // and is what gets sent back to the model as the function result.
 
 async function execWebSearch(args, ctx) {
@@ -370,7 +370,7 @@ async function execWebSearch(args, ctx) {
     }
     return { ok: true, summary: `No results for "${query}" on Wikipedia or DuckDuckGo.`, data: { source: 'none', query, results: [] } };
   } catch (err) {
-    return { ok: false, summary: `Search failed — neither Wikipedia nor DuckDuckGo answered (${err.message}). Check the connection and try again.`, data: { source: 'error', query, error: err.message } };
+    return { ok: false, summary: `Search failed. Neither Wikipedia nor DuckDuckGo answered (${err.message}). Check the connection and try again.`, data: { source: 'error', query, error: err.message } };
   }
 }
 
@@ -392,7 +392,7 @@ async function execFetchPage(args, ctx) {
     if (timeout.signal.aborted && !ctx.signal?.aborted) {
       return { ok: false, summary: `Fetching ${url} timed out after ${timeoutMs / 1000} seconds. The page was not read.`, data: { url, error: 'timeout' } };
     }
-    return { ok: false, summary: `Could not fetch ${url} — the site or the network blocked the read (${err.message}). The page was not read, so I will not describe its content.`, data: { url, error: 'fetch blocked', detail: err.message } };
+    return { ok: false, summary: `Could not fetch ${url}. The site or the network blocked the read (${err.message}). The page was not read, so I will not describe its content.`, data: { url, error: 'fetch blocked', detail: err.message } };
   }
   if (!res.ok) {
     clearTimeout(timer);
@@ -504,7 +504,7 @@ function execNotes(args, ctx) {
     const note = store.add(String(args.title || '').trim(), String(args.text || '').trim());
     if (!note) return { ok: false, summary: 'A note needs a title and some text.', data: { error: 'empty note' } };
     if (note.truncated) {
-      return { ok: true, summary: `Saved note: "${note.title}" (kept the first 20,000 characters — the rest did not fit).`, data: { note, truncated: true } };
+      return { ok: true, summary: `Saved note: "${note.title}". Kept the first 20,000 characters. The rest did not fit.`, data: { note, truncated: true } };
     }
     return { ok: true, summary: `Saved note: "${note.title}".`, data: { note } };
   }
@@ -534,13 +534,13 @@ function execDraftEmail(args, ctx) {
     }
     return {
       ok: true,
-      summary: `Draft ready for ${args.to} — it opened in Gmail compose. It is a draft, not a sent mail: review it and send it from Gmail.`,
+      summary: `Draft ready for ${args.to}. It opened in Gmail compose. It is a draft, not a sent mail. Review it and send it from Gmail.`,
       data: { to: args.to, subject: args.subject, body: args.body, composeUrl: url, sent: false, opened: true },
     };
   }
   return {
     ok: true,
-    summary: `Draft ready for ${args.to} — open the compose link to review and send it from Gmail. It is a draft, not a sent mail.`,
+    summary: `Draft ready for ${args.to}. Open the compose link to review and send it from Gmail. It is a draft, not a sent mail.`,
     data: { to: args.to, subject: args.subject, body: args.body, composeUrl: url, sent: false, opened: false },
   };
 }

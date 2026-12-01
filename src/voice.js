@@ -1,8 +1,8 @@
-// Atlas — voice input via the Web Speech API.
+// Atlas: voice input via the Web Speech API.
 // Dictation straight into the composer. The constructor is injected
 // so tests can pass a fake; in the app it is window.SpeechRecognition
 // or window.webkitSpeechRecognition. When the browser has neither,
-// supported is false and the UI says so plainly — nothing is faked.
+// supported is false and the UI says so plainly: nothing is faked.
 
 export function isSpeechSupported() {
   if (typeof window === 'undefined') return false;

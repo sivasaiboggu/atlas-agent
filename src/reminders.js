@@ -1,10 +1,10 @@
-// Atlas — reminders.
+// Atlas: reminders.
 // Plain-words parsing ("remind me to call Mum at 3pm", "remind me in
 // 20 minutes to stretch"), a small localStorage store, and due checks.
 //
 // Honest limit, stated in the UI too: a reminder only fires while
 // Atlas is open in a tab. A static page cannot wake itself, so there
-// is no background alarm — when the page is open, due reminders fire
+// is no background alarm. When the page is open, due reminders fire
 // through the Notification API (when permitted) and the in-app due list.
 
 import { newId } from './store.js';
@@ -94,14 +94,14 @@ export function parseReminder(text, now = new Date()) {
     const tomorrow = Boolean(m[2] || m[4]);
     const time = parseTimeOfDay(m[3]);
     if (!what) return { ok: false, error: 'Say what to be reminded about.' };
-    if (!time) return { ok: false, error: 'I could not work out the time — try "at 3pm" or "in 20 minutes".' };
+    if (!time) return { ok: false, error: 'I could not work out the time. Try "at 3pm" or "in 20 minutes".' };
     let at = atTime(now, time.hours, time.minutes);
     if (tomorrow) at.setDate(at.getDate() + 1);
     else if (at.getTime() <= now.getTime()) at.setDate(at.getDate() + 1); // next occurrence
     return { ok: true, what, at: at.getTime() };
   }
 
-  // "remind me to call Mum tomorrow" — tomorrow at 9:00.
+  // "remind me to call Mum tomorrow": tomorrow at 9:00.
   m = input.match(/^remind me to (.+?)\s+tomorrow$/i);
   if (m) {
     const what = m[1].trim();
@@ -111,7 +111,7 @@ export function parseReminder(text, now = new Date()) {
     return { ok: true, what, at: at.getTime() };
   }
 
-  return { ok: false, error: 'I could not work out when — try "remind me to call Mum at 3pm" or "remind me in 20 minutes to stretch".' };
+  return { ok: false, error: 'I could not work out when. Try "remind me to call Mum at 3pm" or "remind me in 20 minutes to stretch".' };
 }
 
 // "Today 15:30", "Tomorrow 09:00", "Fri 12 Jan 09:00", or "Due now".

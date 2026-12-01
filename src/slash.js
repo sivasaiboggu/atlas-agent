@@ -1,4 +1,4 @@
-// Atlas — slash commands in the composer.
+// Atlas: slash commands in the composer.
 // Typing "/" opens a menu; picking a command pre-fills the composer
 // with the right request. Nothing runs until the user sends it.
 

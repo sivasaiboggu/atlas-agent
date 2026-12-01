@@ -1,4 +1,4 @@
-// Atlas — tests for reminders: plain-words parsing, the store, due checks.
+// Atlas: tests for reminders: plain-words parsing, the store, due checks.
 // Run: npm test (node --test tests/*.test.js)
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';

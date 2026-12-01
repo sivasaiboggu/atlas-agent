@@ -1,3 +1,4 @@
 screenshots/
 node_modules/
 .DS_Store
+docs/redesign/wave3/screenshots/*.png

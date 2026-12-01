@@ -1,4 +1,4 @@
-// Atlas — tests for slash commands, voice input, and backup/restore.
+// Atlas: tests for slash commands, voice input, and backup/restore.
 // Run: npm test (node --test tests/*.test.js)
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';

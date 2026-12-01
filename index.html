@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="Atlas, a general-purpose everyday agent. Searches the web, checks the weather, drafts mail, keeps tasks and notes, reads files, and answers from real results. Runs on your own free Gemini API key.">
-<meta name="theme-color" content="#0a0e14">
-<title>Atlas: everyday agent</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0e14'/%3E%3Ctext x='16' y='22' font-family='Arial' font-size='17' font-weight='700' fill='%23f5a524' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E">
+<meta name="description" content="Atlas is a general-purpose helper. Plan work, keep track of it, and get reminded. It searches the web, checks the weather, drafts mail, keeps tasks and notes, reads files, and answers from real results. Runs on your own free Gemini API key.">
+<meta name="theme-color" content="#0e1512">
+<title>Atlas</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230e1512'/%3E%3Ctext x='16' y='22' font-family='Arial' font-size='17' font-weight='700' fill='%23c9a227' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <div class="app">
   <div class="scrim" id="scrim" aria-hidden="true"></div>
 
-  <!-- Left rail: missions, notes, chats -->
-  <aside class="sidebar" id="sidebar" aria-label="Missions, notes and chats">
+  <!-- Left rail: tasks, plans, reminders, notes, chats -->
+  <aside class="sidebar" id="sidebar" aria-label="Tasks, plans, reminders, notes and chats">
     <div class="sidebar-head">
       <a class="wordmark" href="#" id="wordmark" title="Atlas home">
         <span class="wordmark-mark" aria-hidden="true">A</span>
@@ -42,8 +42,8 @@
     </button>
 
     <div class="rail-scroll">
-      <section class="rail-section" aria-label="Missions">
-        <h2 class="rail-heading">Missions <span class="rail-count" id="taskCount"></span></h2>
+      <section class="rail-section" aria-label="Tasks">
+        <h2 class="rail-heading">Tasks <span class="rail-count" id="taskCount"></span></h2>
         <div class="task-add">
           <input type="text" id="taskInput" placeholder="Add a task" aria-label="Add a task" maxlength="200" autocomplete="off">
           <button class="task-add-btn" id="addTaskBtn" aria-label="Add task" title="Add task">
@@ -56,7 +56,10 @@
       <section class="rail-section" aria-label="Plans">
         <h2 class="rail-heading">Plans <span class="rail-count" id="planCount"></span></h2>
         <div class="plans-empty" id="plansEmpty">No plans yet. A plan appears when a request needs several steps.</div>
-        <ul class="plan-list" id="planList"></ul>
+        <ul class="plan-list" id="planList">
+          <li class="plan-skeleton" aria-hidden="true"><span class="plan-skeleton-bar"></span><span class="plan-skeleton-bar short"></span></li>
+          <li class="plan-skeleton" aria-hidden="true"><span class="plan-skeleton-bar"></span><span class="plan-skeleton-bar short"></span></li>
+        </ul>
       </section>
 
       <section class="rail-section" aria-label="Reminders">
@@ -94,7 +97,7 @@
     </div>
   </aside>
 
-  <!-- Centre: agent chat -->
+  <!-- Centre: chat -->
   <main class="main">
     <header class="topbar">
       <button class="icon-btn menu-btn" id="menuBtn" aria-label="Open sidebar" title="Open sidebar">
@@ -111,12 +114,9 @@
         <span>Search</span>
         <kbd>⌘K</kbd>
       </button>
-      <div class="model-picker" title="Model: replies come from Google Gemini">
-        <span class="model-label" id="modelLabel">Gemini 3.8 Flash</span>
-      </div>
       <div class="topbar-spacer"></div>
-      <button class="share-btn" id="traceToggleBtn" aria-label="Show or hide the tool trace" title="Show or hide the tool trace">Trace</button>
-      <button class="share-btn" id="copyLinkBtn" title="Copy this chat as Markdown">Share</button>
+      <button class="share-btn" id="traceToggleBtn" aria-label="Show or hide the steps" title="Show or hide the steps">Steps</button>
+      <button class="share-btn" id="copyLinkBtn" title="Copy this chat">Share</button>
     </header>
 
     <div class="home-scroll" id="homeScroll" hidden>
@@ -159,12 +159,12 @@
     </div>
   </main>
 
-  <!-- Trace drawer: opens on demand, never a permanent third rail -->
-  <aside class="trace-rail" id="traceRail" aria-label="Tool trace">
+  <!-- Steps drawer: opens on demand, never a permanent third rail -->
+  <aside class="trace-rail" id="traceRail" aria-label="Steps taken">
     <div class="trace-head">
-      <h2>Trace</h2>
+      <h2>Steps</h2>
       <span class="trace-status" id="traceStatus">Idle</span>
-      <button class="icon-btn" id="closeTraceBtn" aria-label="Close trace" title="Close trace">
+      <button class="icon-btn" id="closeTraceBtn" aria-label="Close steps" title="Close steps">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
       </button>
     </div>
@@ -205,10 +205,10 @@
 
     <hr>
     <div class="about">
-      <p><strong>About this app.</strong> Atlas is a general-purpose everyday agent: job search, mail, web research, tasks, notes, files, planning, anything you ask it to do. It works by calling real tools in this browser and answering from what they return. It never invents a fact, a link, or a sent mail.</p>
-      <p>Tools it can use: web search, reading pages, weather, tasks, notes, mail drafts, arithmetic, reading attached files.</p>
+      <p><strong>About this app.</strong> Atlas is a general-purpose helper: job search, mail, web research, tasks, notes, files, planning, anything you ask it to do. It looks things up in this browser and answers from what it finds. It never invents a fact, a link, or a sent mail.</p>
+      <p>Things it can do: search the web, read pages, check the weather, keep tasks and notes, draft mail, work out sums, read attached files.</p>
       <p>Nothing you type leaves this browser except the messages you send to Google Gemini, using your key. Chats, tasks and notes live in this browser’s local storage. Erasing them removes them for good.</p>
-      <p><strong>What Atlas cannot do.</strong> It cannot send mail by itself: drafts open in Gmail for you to send. It cannot drive other websites or your browser; a page can only read what sites allow it to read. Some pages block cross-origin reads, and Atlas says so instead of guessing.</p>
+      <p><strong>What Atlas cannot do.</strong> It cannot send mail by itself: drafts open in Gmail for you to send. It cannot drive other websites or your browser; a page can only read what sites allow it to read. Some pages block being read, and Atlas says so instead of guessing.</p>
     </div>
   </div>
 </div>

@@ -28,7 +28,7 @@ const chrome = spawn(CHROME, [
 ]);
 let failures = 0;
 function check(name, ok, detail = '') {
-  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? ` — ${detail}` : ''}`);
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `: ${detail}` : ''}`);
   if (!ok) failures += 1;
 }
 try {
@@ -90,7 +90,7 @@ try {
   // seed: one chat with a plan, one task, one note
   const state = {
     version: 1,
-    settings: { apiKey: '', model: 'gemini-2.5-flash', theme: 'dark' },
+    settings: { apiKey: '', model: 'gemini-3.8-flash', theme: 'dark' },
     conversations: [{
       id: 'c1', title: 'Sample chat', createdAt: Date.now(), updatedAt: Date.now(),
       messages: [

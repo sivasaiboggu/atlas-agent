@@ -1,11 +1,11 @@
-// Real Chrome renders for review: desktop 1280px + phone 390px,
+// Real Chrome renders for review: desktop 1440px + phone 390px,
 // empty state and a seeded sample chat (light + dark).
 // The sample chat is a screenshot fixture only: it is seeded through
 // localStorage by this script, titled "Sample chat", and is not part of
-// the app — the app itself never invents a reply. Tasks and notes in the
+// the app: the app itself never invents a reply. Tasks and notes in the
 // left rail are seeded the same way, so the rails read as they will in
 // real use.
-// Run: node scripts/shots.mjs — writes screenshots/*.png
+// Run: node scripts/shots.mjs: writes screenshots/*.png
 import { spawn } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createHash } from 'node:crypto';
@@ -47,18 +47,18 @@ const DEBUG_PORT = 9227;
 
 const SAMPLE_STATE = {
   version: 1,
-  settings: { apiKey: '', model: 'gemini-2.5-flash', theme: 'dark' },
+  settings: { apiKey: '', model: 'gemini-3.8-flash', theme: 'dark' },
   conversations: [
     {
       id: 'sample-chat',
-      title: 'Sample chat — weather',
+      title: 'Sample chat: weather',
       createdAt: 1795392000000,
       updatedAt: 1795392000000,
       messages: [
         { role: 'user', text: "What's the weather in Hyderabad today?", usage: null, error: null, trace: null, ts: 1795392000000 },
         {
           role: 'assistant',
-          text: 'Hyderabad is **31°C and partly cloudy** right now — it feels like 33°C, with 55% humidity and a 12 km/h wind.\n\nThat is from Open-Meteo, checked just now. No rain in the current conditions.',
+          text: 'Hyderabad is **31°C and partly cloudy** right now. It feels like 33°C, with 55% humidity and a 12 km/h wind.\n\nThat is from Open-Meteo, checked just now. No rain in the current conditions.',
           usage: { prompt: 42, candidates: 38, total: 80 },
           error: null,
           planId: 'plan-1',
@@ -165,24 +165,27 @@ class Cdp {
 }
 
 const SHOTS = [
-  { name: 'desktop-home.png', width: 1280, url: 'index.html?view=home', seed: true, theme: 'dark', waitMs: 2500 },
-  { name: 'desktop-chat.png', width: 1280, url: 'index.html?view=chat', seed: true, theme: 'dark', waitMs: 2500 },
-  { name: 'desktop-light-chat.png', width: 1280, url: 'index.html?view=chat', seed: true, theme: 'light', waitMs: 2500 },
+  { name: 'desktop-home.png', width: 1440, url: 'index.html?view=home', seed: true, theme: 'dark', waitMs: 2500 },
+  { name: 'desktop-chat.png', width: 1440, url: 'index.html?view=chat', seed: true, theme: 'dark', waitMs: 2500 },
+  { name: 'desktop-light-chat.png', width: 1440, url: 'index.html?view=chat', seed: true, theme: 'light', waitMs: 2500 },
   { name: 'mobile-home.png', width: 390, url: 'index.html?view=home', seed: true, theme: 'dark', waitMs: 2500 },
   { name: 'mobile-chat.png', width: 390, url: 'index.html?view=chat', seed: true, theme: 'dark', waitMs: 2500 },
   { name: 'mobile-light-chat.png', width: 390, url: 'index.html?view=chat', seed: true, theme: 'light', waitMs: 2500 },
+  { name: 'tablet-home.png', width: 768, url: 'index.html?view=home', seed: true, theme: 'dark', waitMs: 2500 },
   {
-    name: 'command-palette-open.png', width: 1280, url: 'index.html?view=home', seed: true, theme: 'dark', waitMs: 2500,
+    name: 'command-palette-open.png', width: 1440, url: 'index.html?view=home', seed: true, theme: 'dark', waitMs: 2500,
     run: `(() => { document.querySelector('#paletteBtn').click(); const input = document.querySelector('#paletteInput'); input.value = 'rust'; input.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`,
   },
   {
-    name: 'trace-drawer-open.png', width: 1280, url: 'index.html?view=chat', seed: true, theme: 'dark', waitMs: 2500,
+    name: 'trace-drawer-open.png', width: 1440, url: 'index.html?view=chat', seed: true, theme: 'dark', waitMs: 2500,
     run: `document.querySelector('#traceToggleBtn').click()`,
   },
 ];
 
+const OUT_DIR = process.env.SCREENSHOTS_DIR || path.join(ROOT, 'screenshots');
+
 async function main() {
-  fs.mkdirSync(path.join(ROOT, 'screenshots'), { recursive: true });
+  fs.mkdirSync(OUT_DIR, { recursive: true });
   const first = SHOTS[0];
   const chrome = spawn(CHROME, chromeArgs(DEBUG_PORT, pageUrl(first.url)));
   try {
@@ -210,14 +213,14 @@ async function main() {
       // seed or clear localStorage, then reload so the app reads it
       const seedState = shot.seed
         ? { ...SAMPLE_STATE, settings: { ...SAMPLE_STATE.settings, theme: shot.theme } }
-        : { version: 1, settings: { apiKey: '', model: 'gemini-2.5-flash', theme: shot.theme }, conversations: [], activeId: null };
+        : { version: 1, settings: { apiKey: '', model: 'gemini-3.8-flash', theme: shot.theme }, conversations: [], activeId: null };
       await cdp.evaluate(`localStorage.setItem('atlas-agent:v1', ${JSON.stringify(JSON.stringify(seedState))})`);
       await cdp.evaluate(`localStorage.setItem('atlas-agent:tasks:v1', ${JSON.stringify(JSON.stringify(SAMPLE_TASKS))})`);
       await cdp.evaluate(`localStorage.setItem('atlas-agent:notes:v1', ${JSON.stringify(JSON.stringify(SAMPLE_NOTES))})`);
       await cdp.evaluate(`localStorage.setItem('atlas-agent:reminders:v1', ${JSON.stringify(JSON.stringify(shot.seed ? SAMPLE_REMINDERS : []))})`);
       await cdp.evaluate(`localStorage.setItem('atlas-agent:plans:v1', ${JSON.stringify(JSON.stringify(shot.seed ? SAMPLE_PLANS : []))})`);
       const stored = await cdp.evaluate(`localStorage.getItem('atlas-agent:v1') !== null`);
-      if (!stored) throw new Error('localStorage seeding failed on file:// — cannot render this shot');
+      if (!stored) throw new Error('localStorage seeding failed on file://: cannot render this shot');
       await cdp.call('Page.navigate', { url: pageUrl(shot.url) });
       await cdp.waitForEvent('Page.loadEventFired');
       await delay(shot.waitMs);
@@ -231,7 +234,7 @@ async function main() {
       const { data } = await cdp.call('Page.captureScreenshot', {
         format: 'png', captureBeyondViewport: true,
       });
-      fs.writeFileSync(path.join(ROOT, 'screenshots', shot.name), Buffer.from(data, 'base64'));
+      fs.writeFileSync(path.join(OUT_DIR, shot.name), Buffer.from(data, 'base64'));
       console.log('wrote', shot.name, overflow);
     }
     cdp.close();

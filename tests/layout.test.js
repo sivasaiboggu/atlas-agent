@@ -1,4 +1,4 @@
-// Atlas — static layout checks: the page must not overflow at
+// Atlas - static layout checks: the page must not overflow at
 // 390px or 1280px, and the two-rail shell plus trace drawer must be
 // complete. These catch the classes of bug that screenshots alone can miss.
 // Run: npm test (node --test tests/*.test.js)
@@ -40,10 +40,10 @@ describe('layout guards', () => {
   });
 
   it('renders messages inside the constrained column, not the full main area', () => {
-    assert.ok(html.includes('<div class="chat" id="chatRoot"></div>'), 'chatRoot is not wrapped in .chat — messages would run full-width');
+    assert.ok(html.includes('<div class="chat" id="chatRoot"></div>'), 'chatRoot is not wrapped in .chat, so messages would run full-width');
   });
 
-  it('lays out two rails on wide screens — sidebar plus one wide chat column', () => {
+  it('lays out two rails on wide screens: sidebar plus one wide chat column', () => {
     assert.ok(css.includes('grid-template-columns: var(--sidebar-w) minmax(0, 1fr)'));
     assert.ok(!css.includes('var(--trace-w)'), 'permanent third rail still in the grid');
   });
@@ -114,7 +114,7 @@ describe('layout guards', () => {
     const ids = [
       'sidebar', 'scrim', 'menuBtn', 'closeSidebarBtn', 'wordmark',
       'homeBtn', 'newChatBtn', 'searchInput', 'chatList', 'settingsBtn', 'themeBtn',
-      'themeBtnLabel', 'keyState', 'modelLabel', 'copyLinkBtn',
+      'themeBtnLabel', 'keyState', 'copyLinkBtn',
       'crumbHome', 'crumbCurrent', 'paletteBtn',
       'traceToggleBtn', 'closeTraceBtn', 'traceRail', 'traceStatus', 'traceBody',
       'taskInput', 'addTaskBtn', 'taskList', 'taskCount',
@@ -136,14 +136,14 @@ describe('layout guards', () => {
     }
   });
 
-  it('shows the one live model as a label, not a picker of dead models', () => {
-    // Only one model is live, so a picker would offer a choice that
-    // does not exist. The topbar and Settings both name it plainly.
-    assert.ok(html.includes('id="modelLabel"'), 'model label missing');
-    assert.ok(html.includes('Gemini 3.8 Flash'), 'model label does not name the live model');
-    assert.ok(!html.includes('id="modelSelect"'), 'dead model picker still in the page');
-    assert.ok(!html.includes('id="settingsModelSelect"'), 'dead settings model picker still in the page');
-    assert.ok(!/gemini-2\.5|gemini-2\.0/.test(html), 'retired model name still in the page');
+  it('names the one live model only in Settings, never in the top bar', () => {
+    // The model name is a technical label the product needs in exactly
+    // one place: Settings, where the key lives. The top bar carries no
+    // model name, so the page reads in plain words.
+    assert.ok(!html.includes('id="modelLabel"'), 'top-bar model label still in the page');
+    assert.ok(!html.includes('model-picker'), 'model picker still in the page');
+    assert.ok(html.includes('Gemini 3.8 Flash'), 'model name missing from Settings');
+    assert.equal(html.split('Gemini 3.8 Flash').length - 1, 1, 'model name appears outside Settings');
     assert.equal(MODELS.length, 1, 'more than one model offered');
     assert.equal(MODELS[0].id, 'gemini-3.8-flash');
   });
@@ -158,8 +158,104 @@ describe('layout guards', () => {
     assert.deepEqual(scripts, ['src/app.js']);
   });
 
-  it('has the amber accent token and the ink-blue canvas', () => {
-    assert.ok(css.includes('--bg: #0a0e14;'));
-    assert.ok(css.includes('--accent: #f5a524;'));
+  it('has the field khaki accent and the green-black map-room canvas', () => {
+    assert.ok(css.includes('--bg: #0e1512;'));
+    assert.ok(css.includes('--accent: #c9a227;'));
+    assert.ok(css.includes('--accent-text: #c9a227;'));
+    assert.ok(css.includes('--surface: #17211b;'));
+    assert.ok(css.includes('--surface-2: #1f2c24;'));
+    assert.ok(css.includes('--text: #e9ede7;'));
+    assert.ok(css.includes('--muted: #93a08f;'));
+    assert.ok(css.includes('--border: #26332a;'));
+    assert.ok(css.includes('--bg: #f1efe4;'), 'light paper canvas missing');
+    assert.ok(css.includes('--accent-text: #6e5710;'), 'light accent text missing');
+    assert.ok(!css.includes('#ff6a1a'), 'wave-3 signal orange still in the stylesheet');
+    assert.ok(!css.includes('#191c12'), 'wave-3 olive canvas still in the stylesheet');
+  });
+
+  it('uses one typeface, Space Grotesk, and no second face', () => {
+    assert.ok(html.includes('family=Space+Grotesk'), 'Space Grotesk font link missing');
+    assert.ok(css.includes('--font-text: "Space Grotesk"'));
+    assert.ok(!css.includes('font-mono'), 'second font family still in the stylesheet');
+    assert.ok(!html.includes('IBM+Plex+Sans'), 'IBM Plex Sans still loaded');
+    assert.ok(!html.includes('JetBrains+Mono'), 'JetBrains Mono still loaded');
+    assert.ok(!html.includes('family=Inter'), 'Inter still loaded');
+  });
+
+  it('draws the faint map grid on the canvas', () => {
+    assert.ok(css.includes('background-size: 160px 160px, 160px 160px, 32px 32px, 32px 32px;'));
+  });
+
+  it('gives plan cards a status tape with a status word', () => {
+    assert.ok(css.includes('.plan-status--active'), 'active tape class missing');
+    assert.ok(css.includes('.plan-status--done'), 'done tape class missing');
+    assert.ok(css.includes('.plan-status--failed'), 'failed tape class missing');
+    assert.ok(css.includes('.plan-status--waiting'), 'waiting tape class missing');
+    assert.ok(css.includes('.plan-tape-label'), 'tape label class missing');
+    assert.ok(css.includes('.plan-item::before'), 'tape strip missing');
+    assert.ok(css.includes('background: var(--tape);'), 'tape strip color missing');
+    assert.ok(fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8').includes('planStatus(plan)'), 'plan status helper missing');
+  });
+
+  it('draws the route line down the plan steps', () => {
+    assert.ok(css.includes('.plan-steps::before'), 'route line missing');
+    assert.ok(css.includes('@keyframes route-draw'), 'route draw animation missing');
+    assert.ok(css.includes('transform: scaleY(0);'), 'route line does not start drawn from the top');
+    assert.ok(css.includes('transform-origin: top;'), 'route line origin is not the top');
+    assert.ok(css.includes('.plan-step-dot'), 'current position marker missing');
+  });
+
+  it('slides plan cards in once when they load', () => {
+    assert.ok(css.includes('.plan-card-enter'), 'plan card entrance class missing');
+    assert.ok(css.includes('.plan-item-enter'), 'rail plan entrance class missing');
+    assert.ok(css.includes('@keyframes plan-in'), 'plan entrance animation missing');
+    const appJs = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
+    assert.ok(appJs.includes("classList.add('plan-card-enter')"), 'plan card never gets its entrance class');
+    assert.ok(appJs.includes("classList.remove('plan-card-enter')"), 'step updates replay the entrance');
+    assert.ok(appJs.includes('seenPlanIds'), 'rail plans replay the entrance on every render');
+  });
+
+  it('fades reminders in as quiet notes', () => {
+    assert.ok(css.includes('.reminder-enter'), 'reminder entrance class missing');
+    assert.ok(css.includes('@keyframes note-in'), 'reminder fade animation missing');
+    assert.ok(fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8').includes('seenReminderIds'), 'reminders replay the fade on every render');
+  });
+
+  it('fades the views back in after a restore', () => {
+    assert.ok(css.includes('.view-fade'), 'restore fade class missing');
+    assert.ok(css.includes('@keyframes view-fade'), 'restore fade animation missing');
+    assert.ok(fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8').includes("classList.add('view-fade')"), 'restore never fades the views');
+  });
+
+  it('keeps motion on one duration palette (motion-design)', () => {
+    assert.ok(css.includes('--dur-quick: 150ms;'), 'quick duration token missing');
+    assert.ok(css.includes('--dur-standard: 250ms;'), 'standard duration token missing');
+    assert.ok(css.includes('--dur-slow: 400ms;'), 'slow duration token missing');
+    assert.ok(css.includes('animation: route-draw var(--dur-slow) var(--ease-out) 100ms forwards;'), 'route draw is not on the slow token with its 100ms delay');
+    assert.ok(css.includes('animation: plan-in var(--dur-standard) var(--ease-out);'), 'plan entrance is not on the standard token');
+  });
+
+  it('tiers reduced motion instead of nuking it (accessible-animation)', () => {
+    const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+    assert.ok(reduced.includes('.typing span, .plan-step-dot { animation: none !important; }'), 'looping live dots keep pulsing under reduced motion');
+    assert.ok(reduced.includes(".reminder-enter, .view-fade { animation-duration: 150ms !important; }"), 'opacity-only fades do not survive reduced motion');
+  });
+
+  it('shows skeleton rows while plans load', () => {
+    assert.ok(html.includes('plan-skeleton'), 'plan skeleton rows missing');
+    assert.ok(css.includes('.plan-skeleton-bar'), 'skeleton bar style missing');
+  });
+
+  it('calls the task list tasks, not missions', () => {
+    assert.ok(!html.includes('Missions'), 'Missions heading still in the page');
+    assert.ok(html.includes('aria-label="Tasks"'), 'Tasks section missing');
+    assert.ok(!/open mission/i.test(fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8')), 'open mission copy still in the app');
+  });
+
+  it('uses the map-room theme colors on both themes', () => {
+    const appJs = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
+    assert.ok(appJs.includes("'#0e1512'"), 'dark theme-color missing');
+    assert.ok(appJs.includes("'#f1efe4'"), 'light theme-color missing');
+    assert.ok(html.includes('content="#0e1512"'), 'dark theme-color meta missing');
   });
 });

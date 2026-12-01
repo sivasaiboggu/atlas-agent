@@ -1,5 +1,5 @@
-// Atlas — command palette (Ctrl/Cmd+K).
-// Fuzzy search across chats, tasks, notes and actions. Pure logic —
+// Atlas: command palette (Ctrl/Cmd+K).
+// Fuzzy search across chats, tasks, notes and actions. Pure logic.
 // the DOM wiring lives in app.js. Items are grouped; the list is
 // flattened for arrow-key navigation (wrap-around).
 

@@ -1,4 +1,4 @@
-// Atlas — tasks and notes stores.
+// Atlas: tasks and notes stores.
 // Plain state + a tiny storage adapter, testable without a browser.
 // Both persist in localStorage; nothing leaves the machine.
 

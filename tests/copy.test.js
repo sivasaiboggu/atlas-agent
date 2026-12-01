@@ -1,4 +1,4 @@
-// Copy guard — Atlas's user-facing words must stay plain, human and
+// Copy guard: Atlas's user-facing words must stay plain, human and
 // free of AI-marketing clichés and decorative symbols. Atlas is a
 // general-purpose everyday agent, not a study tool: no "study" or
 // "learn" framing anywhere. Scans the visible text of index.html and
@@ -41,6 +41,7 @@ const BANNED_WORDS = [
   'AI-powered', 'AI powered', 'cutting-edge', 'cutting edge',
   'game-changer', 'game changer', 'next-gen', 'next generation',
   'delve', 'tapestry', 'in today\'s fast-paced',
+  'mission',
 ];
 
 const BANNED_PHRASES = [
@@ -49,6 +50,8 @@ const BANNED_PHRASES = [
   'Every step Atlas takes, in the open',
   'in the open',
   'Nothing traced yet. Ask Atlas something',
+  'function calling',
+  'tool use',
 ];
 
 const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{2728}\u{1F680}\u{1F525}]/u;
@@ -64,6 +67,10 @@ describe('copy guard', () => {
     assert.ok(!EMOJI_RE.test(all), `emoji/symbol found in: ${all.match(EMOJI_RE)?.[0]}`);
     assert.ok(!all.includes('✨'), 'sparkle found');
     assert.ok(!all.includes('🚀'), 'rocket found');
+  });
+
+  it('has no em-dash in user-facing text', () => {
+    assert.ok(!all.includes('—'), 'em-dash found in user-facing text');
   });
 
   it('has no banned marketing words', () => {
