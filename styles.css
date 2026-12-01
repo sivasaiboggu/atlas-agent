@@ -140,7 +140,7 @@ a { color: inherit; }
   font-weight: 600;
   flex: 0 0 auto;
 }
-.wordmark-name { font-size: 17px; font-weight: 600; letter-spacing: 0; }
+.wordmark-name { font-size: 16px; font-weight: 600; letter-spacing: 0; }
 .icon-btn {
   display: inline-flex;
   align-items: center;
@@ -165,14 +165,14 @@ button:focus-visible {
 }
 .icon-btn svg { width: 18px; height: 18px; }
 /* One icon stroke everywhere: 1.5, in the color of the text role. */
-button svg, .palette-input-row svg { stroke-width: 1.5; }
+button svg, .palette-input-row svg, .plan-step-mark svg { stroke-width: 1.5; }
 
 .new-chat-btn {
   display: flex;
   align-items: center;
   gap: 8px;
   margin: 4px 12px 10px;
-  padding: 9px 12px;
+  padding: 8px 12px;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   font-size: 14px;
@@ -196,7 +196,7 @@ button svg, .palette-input-row svg { stroke-width: 1.5; }
   font-size: 12px;
   font-weight: 600;
   color: var(--muted);
-  margin: 12px 4px 8px;
+  margin: 12px 8px 8px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -210,7 +210,7 @@ button svg, .palette-input-row svg { stroke-width: 1.5; }
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 8px 10px;
+  padding: 8px 12px;
   font-size: 16px;
 }
 .task-add input::placeholder { color: var(--muted); }
@@ -258,7 +258,7 @@ button svg, .palette-input-row svg { stroke-width: 1.5; }
 .task-item.done .task-check { background: var(--ok); border-color: var(--ok); color: var(--bg); }
 .task-check svg { width: 12px; height: 12px; }
 .task-title { flex: 1; min-width: 0; word-break: break-word; }
-.task-item.done .task-title { color: var(--muted); text-decoration: line-through; }
+.task-item.done .task-title { color: var(--muted); }
 .task-remove {
   flex: 0 0 auto;
   width: 20px;
@@ -299,7 +299,7 @@ button svg, .palette-input-row svg { stroke-width: 1.5; }
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 8px 10px;
+  padding: 8px 12px;
   font-size: 16px;
 }
 .sidebar-search input::placeholder { color: var(--muted); }
@@ -321,7 +321,7 @@ button svg, .palette-input-row svg { stroke-width: 1.5; }
   align-items: center;
   width: 100%;
   gap: 8px;
-  padding: 8px 10px;
+  padding: 8px;
   border-radius: 8px;
   font-size: 14px;
   text-align: left;
@@ -362,12 +362,12 @@ button svg, .palette-input-row svg { stroke-width: 1.5; }
 .sidebar-item-actions button svg { width: 14px; height: 14px; }
 .sidebar-item-actions .confirm-delete { color: var(--danger); width: auto; padding: 0 6px; font-size: 12px; }
 
-.sidebar-empty { padding: 8px 10px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+.sidebar-empty { padding: 8px; font-size: 13px; color: var(--muted); line-height: 1.5; }
 .search-clear {
   font-size: 13px;
   font-weight: 600;
   color: var(--text);
-  padding: 4px 10px;
+  padding: 4px 8px;
   text-align: left;
   border-radius: var(--radius-sm);
 }
@@ -414,7 +414,7 @@ button svg, .palette-input-row svg { stroke-width: 1.5; }
 .topbar .share-btn {
   font-size: 13px;
   color: var(--muted);
-  padding: 6px 10px;
+  padding: 8px 12px;
   border-radius: 8px;
   border: 1px solid var(--border);
   transition: color 150ms var(--ease-out), border-color 150ms var(--ease-out);
@@ -433,7 +433,7 @@ button svg, .palette-input-row svg { stroke-width: 1.5; }
   max-width: 85%;
   background: var(--user-bubble);
   border-radius: 20px;
-  padding: 10px 16px;
+  padding: 12px 16px;
   font-size: 16px;
   line-height: 1.55;
   white-space: pre-wrap;
@@ -465,7 +465,7 @@ button svg, .palette-input-row svg { stroke-width: 1.5; }
 .msg-body > :last-child { margin-bottom: 0; }
 .msg-body p { margin: 0 0 16px; }
 .msg-body h1, .msg-body h2, .msg-body h3 { margin: 20px 0 8px; line-height: 1.3; letter-spacing: 0; text-wrap: balance; }
-.msg-body h1 { font-size: 21px; }
+.msg-body h1 { font-size: 20px; }
 .msg-body h2 { font-size: 18px; }
 .msg-body h3 { font-size: 16px; }
 .msg-body ul, .msg-body ol { margin: 0 0 16px; padding-left: 22px; }
@@ -474,7 +474,7 @@ button svg, .palette-input-row svg { stroke-width: 1.5; }
 .msg-body a { text-decoration: underline; text-underline-offset: 3px; }
 .msg-body blockquote {
   margin: 0 0 16px;
-  padding: 2px 0 2px 14px;
+  padding: 4px 0 4px 16px;
   border-left: 2px solid var(--border-strong);
   color: var(--muted);
 }
@@ -515,7 +515,7 @@ button svg, .palette-input-row svg { stroke-width: 1.5; }
 .code-block-head button svg { width: 13px; height: 13px; }
 .code-block pre {
   margin: 0;
-  padding: 14px;
+  padding: 16px;
   overflow-x: auto;
   max-width: 100%;
   background: var(--code-bg);
@@ -525,14 +525,14 @@ button svg, .palette-input-row svg { stroke-width: 1.5; }
   tab-size: 2;
 }
 .code-block pre code { background: none; border: 0; padding: 0; font-size: inherit; }
-.msg-actions { display: flex; align-items: center; flex-wrap: wrap; row-gap: 2px; gap: 2px; margin-top: 10px; }
+.msg-actions { display: flex; align-items: center; flex-wrap: wrap; row-gap: 2px; gap: 2px; margin-top: 8px; }
 .msg-actions button {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   font-size: 13px;
   color: var(--muted);
-  padding: 5px 8px;
+  padding: 4px 8px;
   border-radius: 8px;
   transition: color 150ms var(--ease-out), background-color 150ms var(--ease-out);
 }
@@ -543,7 +543,7 @@ button svg, .palette-input-row svg { stroke-width: 1.5; }
 .msg-error {
   border: 1px solid var(--danger);
   border-radius: var(--radius-lg);
-  padding: 12px 14px;
+  padding: 12px 16px;
   font-size: 14px;
   line-height: 1.55;
   margin-top: 12px;
@@ -557,7 +557,7 @@ button svg, .palette-input-row svg { stroke-width: 1.5; }
   text-underline-offset: 3px;
 }
 
-.typing { display: inline-flex; gap: 5px; align-items: center; padding: 6px 0; }
+.typing { display: inline-flex; gap: 4px; align-items: center; padding: 6px 0; }
 .typing span {
   width: 6px;
   height: 6px;
@@ -574,7 +574,7 @@ button svg, .palette-input-row svg { stroke-width: 1.5; }
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   margin: 0 0 12px;
-  background: var(--surface);
+  background: transparent;
   overflow: hidden;
 }
 .msg-trace summary {
@@ -592,7 +592,7 @@ button svg, .palette-input-row svg { stroke-width: 1.5; }
 .msg-trace summary:hover { color: var(--text); }
 .msg-trace summary .trace-count { margin-left: auto; font-family: var(--font-text); font-size: 12px; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
 .msg-trace-body { border-top: 1px solid var(--border); padding: 8px 16px 12px; }
-.trace-plan { font-size: 13px; color: var(--muted); margin: 8px 0 4px; font-style: italic; }
+.trace-plan { font-size: 13px; color: var(--muted); margin: 8px 0 4px; }
 .trace-step { position: relative; font-size: 13px; padding: 12px 0 12px 16px; border-top: 1px solid var(--border); animation: msg-in var(--dur-standard) var(--ease-out); }
 .trace-step:first-child { border-top: 0; }
 .trace-step::before {
@@ -655,7 +655,7 @@ button svg, .palette-input-row svg { stroke-width: 1.5; }
 .chip {
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 8px 14px;
+  padding: 8px 16px;
   font-size: 14px;
   color: var(--muted);
   transition: border-color 150ms var(--ease-out), color 150ms var(--ease-out), background-color 150ms var(--ease-out), transform 150ms var(--ease-out);
@@ -803,7 +803,7 @@ button svg, .palette-input-row svg { stroke-width: 1.5; }
   gap: 6px;
   border: 1px solid var(--border-strong);
   border-radius: 8px;
-  padding: 8px 14px;
+  padding: 8px 16px;
   font-size: 14px;
   font-weight: 600;
   transition: background-color 150ms var(--ease-out);
@@ -844,7 +844,7 @@ button svg, .palette-input-row svg { stroke-width: 1.5; }
   background: var(--bg);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
-  padding: 9px 12px;
+  padding: 8px 12px;
   font-size: 16px;
   margin-bottom: 4px;
 }
@@ -869,7 +869,7 @@ button svg, .palette-input-row svg { stroke-width: 1.5; }
   border: 1px solid var(--border-strong);
   color: var(--text);
   font-size: 14px;
-  padding: 9px 16px;
+  padding: 8px 16px;
   border-radius: var(--radius-lg);
   opacity: 0;
   pointer-events: none;
@@ -932,6 +932,8 @@ button svg, .palette-input-row svg { stroke-width: 1.5; }
      reminders still read as a change without moving anything. */
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   .typing span, .plan-step-dot { animation: none !important; }
+  .pond-light { animation: none !important; opacity: 0.07; }
+  .pond-shimmer { transition: none; }
   .reminder-enter, .view-fade { animation-duration: 150ms !important; }
 }
 
@@ -975,7 +977,7 @@ button svg, .palette-input-row svg { stroke-width: 1.5; }
   gap: 7px;
   font-size: 13px;
   color: var(--muted);
-  padding: 6px 10px;
+  padding: 8px 12px;
   border-radius: 8px;
   border: 1px solid var(--border);
   transition: color 150ms var(--ease-out), border-color 150ms var(--ease-out);
@@ -996,6 +998,16 @@ button svg, .palette-input-row svg { stroke-width: 1.5; }
 .map-scene { border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; margin: 0 0 24px; background: var(--surface); }
 .map-scene svg { display: block; width: 100%; height: auto; }
 .map-scene .scene-route { stroke-dasharray: 100; stroke-dashoffset: 100; animation: scene-route-draw var(--dur-slow) var(--ease-out) 100ms forwards; }
+/* Pond water: one neutral tone shift, dark at the edges, a little
+   lighter toward the middle, so the pond reads as water, not a flat
+   disc. The moonlight patch drifts once and settles; the shimmer
+   follows the pointer and fades when it leaves. Neither loops. */
+.pond-stop-a { stop-color: var(--surface-2); }
+.pond-stop-b { stop-color: var(--surface); }
+.pond-stop-c { stop-color: var(--code-bg); }
+.pond-light { opacity: 0; animation: pond-drift 2400ms var(--ease-out) 200ms forwards; }
+@keyframes pond-drift { from { opacity: 0; transform: translate(-16px, 4px); } to { opacity: 0.07; transform: translate(0, 0); } }
+.pond-shimmer { opacity: 0; transition: opacity 300ms var(--ease-out), transform 300ms var(--ease-out); }
 @keyframes scene-route-draw { to { stroke-dashoffset: 0; } }
 .stat-row {
   display: flex;
@@ -1008,7 +1020,7 @@ button svg, .palette-input-row svg { stroke-width: 1.5; }
 }
 .stat { font-size: 14px; color: var(--muted); padding: 0 16px; border-left: 1px solid var(--border); }
 .stat:first-child { padding-left: 0; border-left: 0; }
-.stat b { font-size: 16px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.stat b { font-size: 20px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
 .home-section { margin-bottom: 32px; }
 .home-section-head {
   display: flex;
@@ -1026,7 +1038,7 @@ button svg, .palette-input-row svg { stroke-width: 1.5; }
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 12px 4px;
+  padding: 12px 8px;
   border-bottom: 1px solid var(--border);
   font-size: 14px;
   text-align: left;
@@ -1087,7 +1099,7 @@ button svg, .palette-input-row svg { stroke-width: 1.5; }
   flex: 0 0 auto;
   width: 20px;
   height: 20px;
-  margin-top: 7px;
+  margin-top: 8px;
   border-radius: 6px;
   color: var(--muted);
   font-size: 14px;
@@ -1132,12 +1144,12 @@ button svg, .palette-input-row svg { stroke-width: 1.5; }
 /* ---------- status tape on plan cards ---------- */
 /* The tape is a 3px strip across the top edge plus a short status word
    in sentence case. Color never carries the meaning alone: the word is
-   always next to it. A done plan also strikes its title. */
-.plan-item, .plan-card { --tape: var(--muted); }
-.plan-status--active { --tape: var(--accent); }
-.plan-status--done { --tape: var(--ok); }
-.plan-status--failed { --tape: var(--danger); }
-.plan-status--waiting { --tape: var(--muted); }
+   always next to it. A done plan mutes its title instead of striking it. */
+.plan-item, .plan-card { --tape: var(--muted); --tape-text: var(--muted); }
+.plan-status--active { --tape: var(--accent); --tape-text: var(--accent-text); }
+.plan-status--done { --tape: var(--ok); --tape-text: var(--ok); }
+.plan-status--failed { --tape: var(--danger); --tape-text: var(--danger); }
+.plan-status--waiting { --tape: var(--muted); --tape-text: var(--muted); }
 .plan-item, .plan-card { position: relative; }
 .plan-item::before, .plan-card::before {
   content: "";
@@ -1151,7 +1163,7 @@ button svg, .palette-input-row svg { stroke-width: 1.5; }
 }
 .plan-item::before { border-radius: 8px 8px 0 0; }
 .plan-card::before { border-radius: 12px 12px 0 0; }
-.plan-tape-label { font-size: 12px; font-weight: 600; color: var(--tape); white-space: nowrap; }
+.plan-tape-label { font-size: 12px; font-weight: 600; color: var(--tape-text); white-space: nowrap; }
 .plan-item .plan-tape-label { display: block; }
 .plan-status--done .plan-item-title { color: var(--muted); }
 
@@ -1163,8 +1175,8 @@ button svg, .palette-input-row svg { stroke-width: 1.5; }
   border-radius: var(--radius-lg);
   background: var(--surface);
   background-image:
-    linear-gradient(color-mix(in srgb, var(--border) 5%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--border) 5%, transparent) 1px, transparent 1px);
+    linear-gradient(color-mix(in srgb, var(--border) 8%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--border) 8%, transparent) 1px, transparent 1px);
   background-size: 32px 32px, 32px 32px;
   margin: 0 0 12px;
   overflow: hidden;
@@ -1304,7 +1316,7 @@ button svg, .palette-input-row svg { stroke-width: 1.5; }
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 9px 10px;
+  padding: 8px 12px;
   border-radius: 8px;
   font-size: 14px;
   text-align: left;
@@ -1316,7 +1328,7 @@ button svg, .palette-input-row svg { stroke-width: 1.5; }
 .palette-foot {
   display: flex;
   gap: 16px;
-  padding: 9px 16px;
+  padding: 8px 16px;
   border-top: 1px solid var(--border);
   font-size: 12px;
   color: var(--muted);

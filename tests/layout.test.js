@@ -188,6 +188,32 @@ describe('layout guards', () => {
     assert.ok(!html.includes('family=Inter'), 'Inter still loaded');
   });
 
+  it('self-hosts the display faces from @fontsource, with Google Fonts kept as the fallback', () => {
+    assert.ok(html.includes('node_modules/@fontsource/newsreader/500.css'), 'Newsreader @fontsource link missing');
+    assert.ok(html.includes('node_modules/@fontsource/great-vibes/400.css'), 'Great Vibes @fontsource link missing');
+    assert.ok(html.includes('family=Newsreader'), 'Google Fonts fallback for Newsreader missing');
+    assert.ok(html.includes('family=Great+Vibes'), 'Google Fonts fallback for Great Vibes missing');
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+    assert.ok(pkg.dependencies['@fontsource/newsreader'], '@fontsource/newsreader missing from package.json');
+    assert.ok(pkg.dependencies['@fontsource/great-vibes'], '@fontsource/great-vibes missing from package.json');
+  });
+
+  it('gives the status tape a readable text colour in both themes', () => {
+    assert.ok(css.includes('--tape-text:'), 'tape text colour missing');
+    assert.ok(css.includes('color: var(--tape-text);'), 'tape label does not use the tape text colour');
+    assert.ok(css.includes('--tape-text: var(--accent-text);'), 'active tape label is not on the accent text colour');
+  });
+
+  it('does not strike through a done task title', () => {
+    assert.ok(!css.includes('text-decoration: line-through'), 'done task title still struck through');
+  });
+
+  it('shows only the step args that add something the label does not already say', () => {
+    const appJs = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
+    assert.ok(appJs.includes('stepArgsExtra'), 'trace args filter missing');
+    assert.ok(appJs.includes('STEP_ARG_PRIMARY'), 'primary arg map missing');
+  });
+
   it('shows the murk map sheet on Home, drawn in code', () => {
     assert.ok(css.includes('.map-scene'), 'map scene style missing');
     assert.ok(css.includes('.scene-route'), 'scene route style missing');
@@ -195,6 +221,17 @@ describe('layout guards', () => {
     const appJs = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
     assert.ok(appJs.includes("className = 'map-scene'"), 'home never renders the map scene');
     assert.ok(appJs.includes('scene-route'), 'scene route missing from the home render');
+  });
+
+  it('gives the pond water and a moonlight drift that settles, never a loop', () => {
+    const appJs = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
+    assert.ok(appJs.includes('pond-water'), 'pond water gradient missing');
+    assert.ok(css.includes('@keyframes pond-drift'), 'pond drift missing');
+    assert.ok(css.includes('.pond-shimmer'), 'pond shimmer missing');
+    assert.ok(!/pond-drift[^}]*infinite/.test(css), 'pond drift loops');
+    assert.ok(appJs.includes('pond-shimmer'), 'pond shimmer missing from the home render');
+    assert.ok(appJs.includes('pointermove'), 'pond shimmer has no pointer driver');
+    assert.ok(appJs.includes('prefers-reduced-motion: reduce'), 'pond shimmer ignores reduced motion');
   });
 
   it('draws the faint map grid on the canvas', () => {

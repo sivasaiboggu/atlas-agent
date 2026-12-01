@@ -180,6 +180,8 @@ const SHOTS = [
     name: 'trace-drawer-open.png', width: 1440, url: 'index.html?view=chat', seed: true, theme: 'dark', waitMs: 2500,
     run: `document.querySelector('#traceToggleBtn').click()`,
   },
+  { name: 'empty-chat.png', width: 1440, url: 'index.html?view=chat', seed: false, theme: 'dark', waitMs: 2500,
+    run: `document.querySelector('#newChatBtn').click()`, },
 ];
 
 const OUT_DIR = process.env.SCREENSHOTS_DIR || path.join(ROOT, 'screenshots');

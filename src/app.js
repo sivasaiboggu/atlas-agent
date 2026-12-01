@@ -236,25 +236,36 @@ function renderHome() {
   root.appendChild(head);
 
   // The map sheet on the wall: a dark pond drawn in code, lily pads,
-  // one white water lily, and the khaki route crossing it.
+  // one white water lily, and the khaki route crossing it. The water
+  // is one neutral tone shift, darker at the edges, with a moonlight
+  // patch that drifts once and settles, and a shimmer that follows
+  // the pointer. Neither loops.
   const scene = document.createElement('figure');
   scene.className = 'map-scene';
   scene.setAttribute('aria-hidden', 'true');
   scene.innerHTML =
     '<svg viewBox="0 0 720 180" preserveAspectRatio="xMidYMid slice">' +
+    '<defs><radialGradient id="pond-water" cx="50%" cy="42%" r="75%">' +
+    '<stop offset="0" class="pond-stop-a"/><stop offset="0.55" class="pond-stop-b"/><stop offset="1" class="pond-stop-c"/>' +
+    '</radialGradient></defs>' +
     '<rect width="720" height="180" fill="var(--surface)"/>' +
     '<g fill="none" stroke="var(--border)" stroke-width="1">' +
-    '<path d="M-10 40 C 140 20, 260 60, 420 36 S 660 20, 730 44"/>' +
-    '<path d="M-10 78 C 160 58, 300 96, 460 74 S 640 62, 730 82"/>' +
-    '<path d="M-10 158 C 180 138, 340 172, 500 150 S 660 142, 730 160"/>' +
+    '<path d="M-10 40 C 140 20, 260 60, 420 36 S 660 20, 730 44" opacity="0.7"/>' +
+    '<path d="M-10 78 C 160 58, 300 96, 460 74 S 640 62, 730 82" opacity="0.5"/>' +
+    '<path d="M-10 118 C 150 100, 320 132, 480 112 S 650 104, 730 120" opacity="0.4"/>' +
+    '<path d="M-10 158 C 180 138, 340 172, 500 150 S 660 142, 730 160" opacity="0.5"/>' +
     '</g>' +
-    '<ellipse cx="520" cy="118" rx="190" ry="44" fill="var(--code-bg)"/>' +
+    '<ellipse cx="520" cy="118" rx="190" ry="44" fill="url(#pond-water)"/>' +
+    '<ellipse class="pond-light" cx="520" cy="118" rx="190" ry="44" fill="var(--accent)"/>' +
+    '<ellipse class="pond-shimmer" cx="520" cy="118" rx="150" ry="36" fill="var(--accent)"/>' +
     '<g fill="var(--surface-2)" stroke="var(--border-strong)" stroke-width="1">' +
     '<ellipse cx="430" cy="112" rx="34" ry="12"/>' +
     '<ellipse cx="560" cy="132" rx="42" ry="13"/>' +
     '<ellipse cx="640" cy="104" rx="28" ry="10"/>' +
     '</g>' +
-    '<g fill="var(--text)"><ellipse cx="560" cy="128" rx="7" ry="4"/><ellipse cx="560" cy="122" rx="4" ry="7"/><ellipse cx="554" cy="126" rx="6" ry="4"/><ellipse cx="566" cy="126" rx="6" ry="4"/></g>' +
+    '<path d="M524 124 Q 560 112 596 124" fill="none" stroke="var(--text)" stroke-width="1" opacity="0.12"/>' +
+    '<g fill="none" stroke="var(--border-strong)" stroke-width="1" opacity="0.6"><ellipse cx="560" cy="128" rx="54" ry="16"/><ellipse cx="560" cy="128" rx="70" ry="21" opacity="0.5"/></g>' +
+    '<g fill="var(--text)"><ellipse cx="560" cy="128" rx="7" ry="4"/><ellipse cx="560" cy="122" rx="4" ry="7"/><ellipse cx="554" cy="126" rx="6" ry="4"/><ellipse cx="566" cy="126" rx="6" ry="4"/><ellipse cx="553" cy="124" rx="5" ry="3" transform="rotate(-35 553 124)"/><ellipse cx="567" cy="124" rx="5" ry="3" transform="rotate(35 567 124)"/></g>' +
     '<circle cx="560" cy="126" r="3" fill="var(--accent)"/>' +
     '<g fill="none" stroke="var(--border-strong)" stroke-width="1"><circle cx="96" cy="44" r="16"/><path d="M96 24v8M96 56v8M76 44h8M108 44h8"/></g>' +
     '<path class="scene-route" d="M28 152 C 180 128, 300 148, 430 108 S 600 66, 692 52" fill="none" stroke="var(--accent)" stroke-width="2" pathLength="100"/>' +
@@ -263,6 +274,25 @@ function renderHome() {
     '<circle cx="692" cy="52" r="5" fill="var(--accent)"/>' +
     '</svg>';
   root.appendChild(scene);
+  // Pointer shimmer on the pond: the light follows the pointer a
+  // little and fades when it leaves. No motion at all under reduced
+  // motion, and nothing moves on its own.
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const shimmer = scene.querySelector('.pond-shimmer');
+    if (shimmer) {
+      scene.addEventListener('pointermove', (ev) => {
+        const r = scene.getBoundingClientRect();
+        const dx = ((ev.clientX - r.left) / r.width - 0.5) * 16;
+        const dy = ((ev.clientY - r.top) / r.height - 0.5) * 8;
+        shimmer.style.opacity = '0.06';
+        shimmer.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+      });
+      scene.addEventListener('pointerleave', () => {
+        shimmer.style.opacity = '0';
+        shimmer.style.transform = 'translate(0, 0)';
+      });
+    }
+  }
 
   const stats = el('div', 'stat-row');
   const stat = (n, label) => {
@@ -673,6 +703,24 @@ function closeNote() {
 
 // ---------- trace rail ----------
 
+// The step label already says the main detail in plain words
+// ("Weather in Hyderabad"), so the drawer only shows the args that
+// add something new, like a mail subject. Raw arg keys never repeat
+// the label, and nested values stay out of the drawer.
+const STEP_ARG_PRIMARY = {
+  web_search: ['query'], fetch_page: ['url'], get_weather: ['place'],
+  tasks: ['action', 'title'], notes: ['action', 'title', 'query'],
+  draft_email: ['to'], calculate: ['expression'], read_file: [],
+};
+function stepArgsExtra(step) {
+  const primary = new Set(STEP_ARG_PRIMARY[step.name] || []);
+  const extra = {};
+  for (const [key, value] of Object.entries(step.args || {})) {
+    if (!primary.has(key)) extra[key] = value;
+  }
+  return formatStepArgs(extra);
+}
+
 function traceStepNode(step) {
   const div = document.createElement('div');
   div.className = 'trace-step';
@@ -689,10 +737,13 @@ function traceStepNode(step) {
     : 'trace-step-status done';
   head.appendChild(status);
   div.appendChild(head);
-  const args = document.createElement('div');
-  args.className = 'trace-step-args';
-  args.textContent = formatStepArgs(step.args || {});
-  div.appendChild(args);
+  const argsText = stepArgsExtra(step);
+  if (argsText) {
+    const args = document.createElement('div');
+    args.className = 'trace-step-args';
+    args.textContent = argsText;
+    div.appendChild(args);
+  }
   if (step.result) {
     const result = document.createElement('div');
     result.className = 'trace-step-result' + (step.result.ok === false ? ' failed' : '');

@@ -27,6 +27,12 @@ No build step. Open `index.html` in a browser, or serve the folder:
 npm start        # python3 -m http.server 8000, then open http://localhost:8000
 ```
 
+The display faces (Newsreader and Great Vibes) are self-hosted from
+`@fontsource` after `npm install`, so they render even where Google
+Fonts is unreachable. Without `node_modules` the page falls back to
+Google Fonts, then to local serif and script faces. No font files are
+committed to the repo.
+
 GitHub Pages-ready: the repo root is the site. The code is pushed to
 `sivasaiboggu/atlas-agent` on `main`; enable Pages (Settings → Pages →
 Deploy from a branch → `main`, `/(root)`) to put it live.
