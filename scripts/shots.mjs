@@ -20,19 +20,28 @@ const CHROME = process.env.CHROME_BIN
     .find((c) => c.startsWith('/') ? fs.existsSync(c) : true);
 
 // This VM's Hatch Chrome needs a WebGL domain policy (contract file +
-// SHA-256) just to start.
+// SHA-256) just to start. Use the system all-origins policy so WebGL
+// works on local pages too: an example.com-only policy blocks WebGL
+// on file:// pages entirely.
 function chromeArgs(debugPort, firstUrl) {
-  const policy = 'hatch-webgl-allowed-domains-v1\nexample.com\n';
-  const file = path.join(os.tmpdir(), 'atlas-agent-webgl-policy.txt');
-  fs.writeFileSync(file, policy);
+  const systemPolicy = '/var/lib/hatch-browser/rootfs-base/usr/share/hatch/chromium/webgl-allowed-domains.txt';
+  let policyFile = systemPolicy;
+  let policy = null;
+  try { policy = fs.readFileSync(systemPolicy); } catch (err) { policy = null; }
+  if (!policy) {
+    policy = Buffer.from('hatch-webgl-allowed-domains-v1\nexample.com\n');
+    policyFile = path.join(os.tmpdir(), 'atlas-agent-webgl-policy.txt');
+    fs.writeFileSync(policyFile, policy);
+  }
   const sha = createHash('sha256').update(policy).digest('hex');
   return [
     '--headless=new', '--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage',
     '--allow-file-access-from-files',
     `--user-data-dir=${fs.mkdtempSync(path.join(os.tmpdir(), 'atlas-agent-chrome-'))}`,
-    `--hatch-webgl-allowed-domains-file=${file}`,
+    `--hatch-webgl-allowed-domains-file=${policyFile}`,
     `--hatch-webgl-allowed-domains-sha256=${sha}`,
     `--remote-debugging-port=${debugPort}`,
+    '--remote-debugging-address=127.0.0.1',
     '--window-size=1280,900',
     firstUrl,
   ];

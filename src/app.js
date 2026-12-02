@@ -22,6 +22,8 @@ import { parseSlash, matchSlashCommands } from './slash.js';
 import { buildPaletteItems, flattenPalette, moveSelection } from './palette.js';
 import { createVoiceInput } from './voice.js';
 import { buildBackup, parseBackup } from './backup.js';
+import { mountPond, ACCENTS, ACCENT_NAMES, DEFAULT_SEED, DEFAULT_LINES, DEFAULT_SPEED, DEFAULT_ACCENT } from './generative.js';
+import { mountStory, CHAPTERS } from './scrollworld.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -133,6 +135,41 @@ let voiceInput = null;
 let dictationBase = '';
 let reminderTimer = null;
 
+// ---------- Home visuals (wave 8): the generative pond and the 3D
+// scroll story. Both are live loops, so they are torn down whenever
+// Home re-renders or the view leaves Home, and mounted again after.
+// The pond settings live in their own storage key, apart from chats.
+const POND_KEY = 'atlas-agent:pond:v1';
+let homeVisuals = null; // { pond, story }
+let heroEntered = false;
+
+function loadPondSettings() {
+  const fallback = { seed: DEFAULT_SEED, lines: DEFAULT_LINES, speed: DEFAULT_SPEED, accent: DEFAULT_ACCENT };
+  try {
+    const raw = storage.getItem(POND_KEY);
+    if (!raw) return fallback;
+    const saved = JSON.parse(raw);
+    return {
+      seed: Number.isInteger(saved.seed) ? saved.seed : fallback.seed,
+      lines: Number.isInteger(saved.lines) ? Math.min(160, Math.max(40, saved.lines)) : fallback.lines,
+      speed: typeof saved.speed === 'number' ? Math.min(2, Math.max(0, saved.speed)) : fallback.speed,
+      accent: ACCENT_NAMES.includes(saved.accent) ? saved.accent : fallback.accent,
+    };
+  } catch (err) { return fallback; }
+}
+
+function savePondSettings(settings) {
+  try { storage.setItem(POND_KEY, JSON.stringify(settings)); } catch (err) { /* keep the in-memory copy */ }
+}
+
+function destroyHomeVisuals() {
+  if (!homeVisuals) return;
+  try { homeVisuals.pond?.destroy(); } catch (err) { /* already gone */ }
+  try { homeVisuals.story?.destroy(); } catch (err) { /* already gone */ }
+  homeVisuals = null;
+  if (window.__atlasWave8) delete window.__atlasWave8;
+}
+
 const MAX_FILE_CHARS = 20000;
 
 const QUICK_ACTIONS = [
@@ -199,6 +236,7 @@ function showView(next) {
     els.crumbCurrent.textContent = 'Home';
     renderHome();
   } else {
+    destroyHomeVisuals();
     const conv = getActive(state);
     els.crumbCurrent.textContent = conv?.title || 'Chat';
     renderChat();
@@ -216,6 +254,11 @@ function homeSection(title, count) {
 }
 
 function renderHome() {
+  destroyHomeVisuals();
+  // The hero entrance plays once per page load, not on every
+  // re-render of the lists below it.
+  const firstHero = !heroEntered;
+  heroEntered = true;
   const tasks = taskStore.list();
   const open = tasks.filter((t) => !t.done);
   const doneCount = tasks.length - open.length;
@@ -230,10 +273,21 @@ function renderHome() {
   const root = els.homeRoot;
   root.innerHTML = '';
 
+  // The hero is one framed sheet: the words on top, the pond filling
+  // the bottom of the same panel, edge to edge, so the map room and
+  // the water outside its window read as one place.
+  const hero = el('section', 'hero-sheet');
   const head = el('div', 'home-head');
+  head.appendChild(el('p', 'home-eyebrow', 'Atlas · Your day'));
   head.appendChild(el('h1', null, 'Today'));
   head.appendChild(el('p', 'home-date', new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })));
-  root.appendChild(head);
+  head.appendChild(el('p', 'home-intro', 'Ask anything. Atlas looks it up and answers from what it finds.'));
+  const askBtn = el('button', 'btn primary home-ask', 'Ask Atlas');
+  askBtn.type = 'button';
+  askBtn.addEventListener('click', newChat);
+  head.appendChild(askBtn);
+  if (firstHero) head.classList.add('home-enter');
+  hero.appendChild(head);
 
   // The map sheet on the wall: a dark pond drawn in code, lily pads,
   // one white water lily, ripple rings, a compass rose and reeds at
@@ -244,20 +298,16 @@ function renderHome() {
   // shimmer follows the pointer. Nothing loops.
   const scene = document.createElement('figure');
   scene.className = 'map-scene';
+  if (firstHero) scene.classList.add('home-enter');
   scene.setAttribute('aria-hidden', 'true');
   scene.innerHTML =
-    '<svg viewBox="0 0 720 180" preserveAspectRatio="xMidYMid slice">' +
+    '<svg viewBox="0 0 720 240" preserveAspectRatio="xMidYMid slice">' +
     '<defs><radialGradient id="pond-water" cx="50%" cy="42%" r="75%">' +
     '<stop offset="0" class="pond-stop-a"/><stop offset="0.55" class="pond-stop-b"/><stop offset="1" class="pond-stop-c"/>' +
     '</radialGradient>' +
     '<filter id="pond-soft" x="-5%" y="-20%" width="110%" height="140%"><feGaussianBlur stdDeviation="2.5"/></filter></defs>' +
-    '<rect width="720" height="180" fill="var(--surface)"/>' +
-    '<g fill="none" stroke="var(--border)" stroke-width="1">' +
-    '<path d="M-10 40 C 140 20, 260 60, 420 36 S 660 20, 730 44" opacity="0.7"/>' +
-    '<path d="M-10 78 C 160 58, 300 96, 460 74 S 640 62, 730 82" opacity="0.5"/>' +
-    '<path d="M-10 118 C 150 100, 320 132, 480 112 S 650 104, 730 120" opacity="0.4"/>' +
-    '<path d="M-10 158 C 180 138, 340 172, 500 150 S 660 142, 730 160" opacity="0.5"/>' +
-    '</g>' +
+    '<rect width="720" height="240" fill="transparent"/>' +
+    '<g transform="translate(0 30)">' +
     '<g filter="url(#pond-soft)">' +
     '<ellipse cx="520" cy="118" rx="190" ry="44" fill="url(#pond-water)"/>' +
     '<ellipse class="pond-light" cx="520" cy="118" rx="190" ry="44" fill="var(--accent)"/>' +
@@ -289,8 +339,16 @@ function renderHome() {
     '<circle cx="300" cy="138" r="4" fill="var(--ok)"/>' +
     '<circle cx="430" cy="108" r="4" fill="var(--ok)"/>' +
     '<circle cx="692" cy="52" r="5" fill="var(--accent)"/>' +
+    '</g>' +
     '</svg>';
-  root.appendChild(scene);
+  // The generative pond canvas sits behind the drawn scene: contour
+  // lines and flow lines on the sheet, moonlight behind the water.
+  const pondCanvas = document.createElement('canvas');
+  pondCanvas.className = 'pond-canvas';
+  pondCanvas.setAttribute('aria-hidden', 'true');
+  scene.prepend(pondCanvas);
+  hero.appendChild(scene);
+  root.appendChild(hero);
   // Pointer shimmer on the pond: the light follows the pointer a
   // little and fades when it leaves. No motion at all under reduced
   // motion, and nothing moves on its own.
@@ -311,17 +369,85 @@ function renderHome() {
     }
   }
 
+  // Pond controls: the seed, line count, drift and moonlight colour.
+  // Quiet by default, open on demand. The settings persist.
+  const pondSettings = loadPondSettings();
+  const pondControls = document.createElement('details');
+  pondControls.className = 'pond-controls';
+  const swatches = ACCENT_NAMES.map((name) => {
+    const label = name.charAt(0).toUpperCase() + name.slice(1);
+    const pressed = name === pondSettings.accent ? 'true' : 'false';
+    return `<button type="button" class="pond-swatch" data-accent="${name}" aria-pressed="${pressed}" aria-label="${label} moonlight"><span style="background:${ACCENTS[name].dark}"></span>${label}</button>`;
+  }).join('');
+  pondControls.innerHTML =
+    '<summary><span class="pond-controls-label">Pond</span> <span class="pond-seed-label">seed ' + pondSettings.seed + '</span></summary>' +
+    '<div class="pond-controls-body">' +
+    '<div class="pond-row"><span class="pond-field-label">Seed</span>' +
+    '<button type="button" class="pond-seed-btn" data-seed-step="-1" aria-label="Previous seed">‹</button>' +
+    '<input type="number" class="pond-seed-input" value="' + pondSettings.seed + '" aria-label="Seed number" min="1" max="9999">' +
+    '<button type="button" class="pond-seed-btn" data-seed-step="1" aria-label="Next seed">›</button>' +
+    '<button type="button" class="pond-btn" data-seed-random="1">Random</button></div>' +
+    '<div class="pond-row"><label for="pondLines">Lines</label><input type="range" id="pondLines" min="40" max="160" step="10" value="' + pondSettings.lines + '"><span class="pond-value">' + pondSettings.lines + '</span></div>' +
+    '<div class="pond-row"><label for="pondSpeed">Drift</label><input type="range" id="pondSpeed" min="0" max="2" step="0.1" value="' + pondSettings.speed + '"><span class="pond-value">' + pondSettings.speed + '</span></div>' +
+    '<div class="pond-row"><span class="pond-field-label">Moonlight</span><div class="pond-accents">' + swatches + '</div></div>' +
+    '</div>';
+  root.appendChild(pondControls);
+
+  const pondHandle = mountPond(pondCanvas, scene, pondSettings);
+  homeVisuals = { pond: pondHandle, story: null };
+  window.__atlasWave8 = { pond: pondHandle, story: null };
+  const applyPond = (next) => {
+    Object.assign(pondSettings, next);
+    savePondSettings(pondSettings);
+    pondHandle.setParams(pondSettings);
+    const label = pondControls.querySelector('.pond-seed-label');
+    if (label) label.textContent = 'seed ' + pondSettings.seed;
+  };
+  pondControls.querySelectorAll('[data-seed-step]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      applyPond({ seed: Math.min(9999, Math.max(1, pondSettings.seed + Number(btn.dataset.seedStep))) });
+      const input = pondControls.querySelector('.pond-seed-input');
+      if (input) input.value = String(pondSettings.seed);
+    });
+  });
+  pondControls.querySelector('[data-seed-random]').addEventListener('click', () => {
+    applyPond({ seed: 1 + Math.floor(Math.random() * 9999) });
+    const input = pondControls.querySelector('.pond-seed-input');
+    if (input) input.value = String(pondSettings.seed);
+  });
+  pondControls.querySelector('.pond-seed-input').addEventListener('change', (ev) => {
+    const value = Number(ev.target.value);
+    if (Number.isInteger(value) && value >= 1 && value <= 9999) applyPond({ seed: value });
+    else ev.target.value = String(pondSettings.seed);
+  });
+  const linesInput = pondControls.querySelector('#pondLines');
+  linesInput.addEventListener('input', () => {
+    applyPond({ lines: Number(linesInput.value) });
+    linesInput.closest('.pond-row').querySelector('.pond-value').textContent = linesInput.value;
+  });
+  const speedInput = pondControls.querySelector('#pondSpeed');
+  speedInput.addEventListener('input', () => {
+    applyPond({ speed: Number(speedInput.value) });
+    speedInput.closest('.pond-row').querySelector('.pond-value').textContent = speedInput.value;
+  });
+  pondControls.querySelectorAll('.pond-swatch').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      applyPond({ accent: btn.dataset.accent });
+      pondControls.querySelectorAll('.pond-swatch').forEach((b) => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+    });
+  });
+
   const stats = el('div', 'stat-row');
-  const stat = (n, label) => {
+  const stat = (n, singular, plural) => {
     const s = el('span', 'stat');
+    s.appendChild(el('span', 'stat-label', n === 1 ? singular : plural));
     s.appendChild(el('b', null, String(n)));
-    s.appendChild(document.createTextNode(` ${label}`));
     return s;
   };
-  stats.appendChild(stat(open.length, open.length === 1 ? 'open task' : 'open tasks'));
-  stats.appendChild(stat(dueToday, dueToday === 1 ? 'reminder today' : 'reminders today'));
-  stats.appendChild(stat(notes.length, notes.length === 1 ? 'note' : 'notes'));
-  stats.appendChild(stat(chats.length, chats.length === 1 ? 'chat' : 'chats'));
+  stats.appendChild(stat(open.length, 'Open task', 'Open tasks'));
+  stats.appendChild(stat(dueToday, 'Reminder today', 'Reminders today'));
+  stats.appendChild(stat(notes.length, 'Note', 'Notes'));
+  stats.appendChild(stat(chats.length, 'Chat', 'Chats'));
   root.appendChild(stats);
 
   // Today: open tasks with progress.
@@ -350,7 +476,11 @@ function renderHome() {
     });
     today.appendChild(row);
   }
-  root.appendChild(today);
+  // Home reads in pairs on wide screens: today beside reminders,
+  // recent chats beside recent notes. One column on phones.
+  const pairOne = el('div', 'home-pair');
+  pairOne.appendChild(today);
+  root.appendChild(pairOne);
 
   // Reminders due or upcoming.
   if (reminders.length) {
@@ -381,10 +511,11 @@ function renderHome() {
       row.appendChild(dismiss);
       section.appendChild(row);
     }
-    root.appendChild(section);
+    pairOne.appendChild(section);
   }
 
   // Recent chats.
+  const pairTwo = el('div', 'home-pair');
   const recentChats = homeSection('Recent chats', chats.length || null);
   if (!chats.length) {
     recentChats.appendChild(el('p', 'home-empty', 'No chats yet. Ask Atlas something below.'));
@@ -402,7 +533,8 @@ function renderHome() {
     });
     recentChats.appendChild(row);
   }
-  root.appendChild(recentChats);
+  pairTwo.appendChild(recentChats);
+  root.appendChild(pairTwo);
 
   // Recent notes.
   const recentNotes = homeSection('Recent notes', notes.length || null);
@@ -417,10 +549,11 @@ function renderHome() {
     row.addEventListener('click', () => openNote(note.id));
     recentNotes.appendChild(row);
   }
-  root.appendChild(recentNotes);
+  pairTwo.appendChild(recentNotes);
 
   // Quick actions as plain rows.
   const actions = homeSection('Do something');
+  actions.classList.add('home-actions');
   for (const action of QUICK_ACTIONS) {
     const row = el('button', 'home-row');
     row.type = 'button';
@@ -430,6 +563,102 @@ function renderHome() {
     actions.appendChild(row);
   }
   root.appendChild(actions);
+
+  // How Atlas works: the scroll story. One orb, four shapes, the words
+  // arriving with each shape as the page scrolls.
+  const story = el('section', 'story');
+  story.id = 'howAtlasWorks';
+  const storyHead = el('div', 'home-section-head');
+  storyHead.appendChild(el('h2', null, 'How Atlas works'));
+  story.appendChild(storyHead);
+  const stage = el('div', 'story-stage');
+  const storyCanvas = document.createElement('canvas');
+  storyCanvas.className = 'story-canvas';
+  storyCanvas.setAttribute('aria-hidden', 'true');
+  stage.appendChild(storyCanvas);
+  const poster = el('div', 'story-poster');
+  poster.setAttribute('aria-hidden', 'true');
+  stage.appendChild(poster);
+  // The reeds at the banks: two panels at the stage edges that part
+  // as the story scrolls, opening the water. The route across the
+  // stage draws itself one leg per chapter, with a dot riding it.
+  // The route is in 0..100 units so it fits any stage size.
+  const bankLeft = el('div', 'story-bank story-bank-left');
+  bankLeft.setAttribute('aria-hidden', 'true');
+  stage.appendChild(bankLeft);
+  const bankRight = el('div', 'story-bank story-bank-right');
+  bankRight.setAttribute('aria-hidden', 'true');
+  stage.appendChild(bankRight);
+  stage.insertAdjacentHTML('beforeend',
+    '<svg class="story-route" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
+    '<defs><clipPath id="routeClip"><rect class="route-clip-rect" x="0" y="0" width="6" height="100"/></clipPath></defs>' +
+    '<g fill="none" stroke="var(--border-strong)" stroke-width="1" stroke-dasharray="2 3">' +
+    '<path vector-effect="non-scaling-stroke" d="M6 92 C 18 86, 28 88, 40 76"/>' +
+    '<path vector-effect="non-scaling-stroke" d="M40 76 C 50 66, 56 70, 66 58"/>' +
+    '<path vector-effect="non-scaling-stroke" d="M66 58 C 74 48, 80 52, 88 40"/>' +
+    '<path vector-effect="non-scaling-stroke" d="M88 40 C 92 32, 94 30, 96 22"/>' +
+    '</g>' +
+    '<g fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" clip-path="url(#routeClip)">' +
+    '<path class="route-leg" vector-effect="non-scaling-stroke" d="M6 92 C 18 86, 28 88, 40 76"/>' +
+    '<path class="route-leg" vector-effect="non-scaling-stroke" d="M40 76 C 50 66, 56 70, 66 58"/>' +
+    '<path class="route-leg" vector-effect="non-scaling-stroke" d="M66 58 C 74 48, 80 52, 88 40"/>' +
+    '<path class="route-leg" vector-effect="non-scaling-stroke" d="M88 40 C 92 32, 94 30, 96 22"/>' +
+    '</g>' +
+    '<g class="route-rider"><circle r="0.7" fill="var(--accent)" opacity="0.3"/><circle r="0.35" fill="var(--accent)"/></g>' +
+    '</svg>');
+  story.appendChild(stage);
+  for (const chapter of CHAPTERS) {
+    const block = el('div', 'story-chapter');
+    const text = el('div', 'story-text');
+    text.appendChild(el('p', 'story-eyebrow', chapter.eyebrow));
+    text.appendChild(el('h3', null, chapter.title));
+    text.appendChild(el('p', 'story-body', chapter.body));
+    block.appendChild(text);
+    story.appendChild(block);
+  }
+  root.appendChild(story);
+
+  // The reel: the same four things, as cards that slide past
+  // sideways while the page scrolls. Same words as the chapters, so
+  // nothing new is said here, it is only said a second way.
+  const reel = el('section', 'story-reel');
+  reel.setAttribute('aria-label', 'The four things Atlas does');
+  const reelPin = el('div', 'story-reel-pin');
+  const reelHead = el('div', 'home-section-head');
+  reelHead.appendChild(el('h2', null, 'The four things'));
+  reelPin.appendChild(reelHead);
+  const track = el('div', 'story-reel-track');
+  for (const chapter of CHAPTERS) {
+    const card = el('article', 'story-reel-card');
+    card.appendChild(el('p', 'story-eyebrow', chapter.eyebrow));
+    card.appendChild(el('h3', null, chapter.title));
+    card.appendChild(el('p', 'story-body', chapter.body));
+    track.appendChild(card);
+  }
+  reelPin.appendChild(track);
+  reel.appendChild(reelPin);
+  root.appendChild(reel);
+
+  // The closing sheet: the stage hands off to a plain panel with the
+  // one thing left to do. Same action as the hero button.
+  const close = el('section', 'home-close');
+  close.appendChild(el('h2', null, 'Atlas is ready when you are.'));
+  close.appendChild(el('p', 'home-close-note', 'Your key stays in this browser. Nothing you type leaves it except the messages you send.'));
+  const closeBtn = el('button', 'btn primary home-ask', 'Ask Atlas');
+  closeBtn.type = 'button';
+  closeBtn.addEventListener('click', newChat);
+  close.appendChild(closeBtn);
+  root.appendChild(close);
+
+  const visuals = homeVisuals;
+  mountStory(story, els.homeScroll, reel).then((handle) => {
+    if (homeVisuals === visuals) {
+      homeVisuals.story = handle;
+      if (window.__atlasWave8) window.__atlasWave8.story = handle;
+    } else {
+      handle.destroy();
+    }
+  }).catch(() => { /* the still poster stays */ });
 }
 
 // ---------- tasks ----------

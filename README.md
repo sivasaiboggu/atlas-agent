@@ -128,7 +128,28 @@ That is the only thing needed. No account, no server, no payment.
   sidebar at 390px; the trace rail becomes an overlay below 1200px.
 - **Motion, restrained**: messages and trace steps fade in (200ms),
   rails slide (200ms), buttons press (150ms), transform/opacity only,
-  and `prefers-reduced-motion` turns it all off.
+  and `prefers-reduced-motion` turns it all off. The hero enters once
+  per load (rise 6px, fade, 300ms); the pond moonlight drifts once over
+  2400ms and settles, never looping.
+- **Generative pond**: the Home pond is drawn by a seeded generator
+  (`src/generative.js`): map contour lines and thin flow lines that bend
+  around the pond, plus a moonlight wash. Same seed, same water: the
+  chosen seed is 417. Live controls under the pond (seed, lines, drift,
+  moonlight colour) persist in localStorage; phones draw half the lines
+  and the loop pauses off screen.
+- **How Atlas works**: a scroll story on Home (`src/scrollworld.js`),
+  one moonlit orb that takes a new shape for each of the four things
+  Atlas does (sphere, torus, flat pond disc, octahedron), driven by
+  GSAP ScrollTrigger. The spin eases to nothing on the calm last
+  chapter. Three.js and GSAP are vendored in `vendor/` (run
+  `node scripts/vendor.mjs` after `npm install`); no CDN, so the page
+  works from a static host with no network. No WebGL shows a still
+  poster and the words stay readable.
+- **Brand skill**: `~/.agents/skills/atlas-agent-brand/` carries the
+  palette, fonts, spacing, buttons, motion rules, generative settings
+  and the scroll story, so any new Atlas page follows the same rules.
+  A short About page built from it lives at
+  `docs/redesign/wave8/about.html`.
 - **No AI-slop tells**: no sparkle emoji, no gradient orbs, no
   "seamless / supercharge / elevate" copy. Plain human words throughout.
 
@@ -146,6 +167,8 @@ That is the only thing needed. No account, no server, no payment.
 | `src/tools.js` | Tool registry, validators, executors (search, page, weather, tasks, notes, mail, maths, file) |
 | `src/agent.js` | The agent loop: plan → tool calls → real results → final answer |
 | `src/app.js` | UI wiring: rails, Home, palette, slash menu, voice, drag-and-drop, plans, reminders, backup/restore |
+| `src/generative.js` | Seeded generative pond: contours, flow lines, moonlight wash (seed 417) |
+| `src/scrollworld.js` | Three.js + GSAP scroll story: one orb, four chapters, four shapes |
 | `src/reminders.js` | Reminder parsing ("remind me to … at …") + reminder store |
 | `src/plans.js` | Mission-plan store (steps, progress) + step labels |
 | `src/search.js` | Fuzzy search across chats, tasks, notes (grouped, counted) |
@@ -156,6 +179,10 @@ That is the only thing needed. No account, no server, no payment.
 | `tests/*.test.js` | `node --test` suites |
 | `scripts/shots.mjs` | Headless-Chrome screenshots (CDP, file://) |
 | `scripts/smoke.mjs` | Headless-Chrome smoke test of the new features (palette, slash, reminder, export, plan card, search) |
+| `scripts/vendor.mjs` | Vendors three + gsap from node_modules into `vendor/` |
+| `scripts/wave8-check.mjs` | 22 headless-Chrome wave-8 checks (pond, story, overflow, reduce motion) |
+| `vendor/` | three 0.187.0 + gsap 3.15.1, ES modules, committed for offline use |
+| `docs/redesign/wave8/` | Wave-8 notes, About page built from the brand skill, before + after screenshots |
 | `screenshots/*.png` | Desktop 1280px + mobile 390px, dark + light |
 
 ## Tests
@@ -163,9 +190,10 @@ That is the only thing needed. No account, no server, no payment.
 ```bash
 npm test          # node --test tests/*.test.js
 node scripts/smoke.mjs   # headless-Chrome smoke test of the new features
+node scripts/wave8-check.mjs   # 22 headless-Chrome wave-8 checks (pond, story, overflow, reduce motion)
 ```
 
-**182 tests, 182 pass, 0 fail**: markdown (escaping, code blocks, lists,
+**250 tests, 250 pass, 0 fail**: markdown (escaping, code blocks, lists,
 links), store (CRUD, search, persistence round-trip, corrupt storage,
 default model is Gemini 3.8 Flash),
 Gemini client (SSE parsing incl. split chunks and functionCall parts,
@@ -189,7 +217,12 @@ scoring, grouped results with counts, plain-text excerpts), slash
 commands (parse, prefix matching, builders), palette (actions, fuzzy
 groups, selection wrap-around), voice (supported/unsupported, interim
 and final results), backup (build excludes the API key, validate
-rejects bad files, round-trip restores everything).
+rejects bad files, round-trip restores everything), generative pond
+(determinism from seed 417, noise, contours, half the lines on phones,
+flow lines never entering the pond, accent colours), scroll story
+(all 8 tools covered across 4 chapters, plain-word copy, chapter
+order, shapes, spin eases to 0 on the calm last chapter, camera drift,
+every shape fits the stage at desktop and mobile, phone layout).
 
 One real bug was found and fixed during verification: notes created in
 the same millisecond sorted in insertion order instead of newest-first. The sort now breaks ties by insertion order.
@@ -197,16 +230,29 @@ the same millisecond sorted in insertion order instead of newest-first. The sort
 ## Screenshots
 
 All rendered in headless Chrome over `file://`, zero horizontal overflow
-at 1280px and 390px (measured in the shot script, `overflowX: false`):
+at 1440px, 768px and 390px (measured in the shot script,
+`overflowX: false`). The wave-8 set lives in
+`docs/redesign/wave8/screenshots/`, with the base commit's shots in
+`screenshots/before/`:
 
-- `screenshots/desktop-home.png`: Home overview, dark
-- `screenshots/desktop-chat.png`: agent turn with plan card and weather tool trace, dark
-- `screenshots/desktop-light-chat.png`: same turn, light
-- `screenshots/mobile-home.png`: Home, 390px
-- `screenshots/mobile-chat.png`: agent turn, 390px
-- `screenshots/mobile-light-chat.png`: agent turn, light, 390px
-- `screenshots/command-palette-open.png`: palette open, query "rust", grouped results
-- `screenshots/trace-drawer-open.png`: trace drawer open on the same turn
+- `desktop-home.png`: Home overview, dark, with the generative pond and the "Ask Atlas" button
+- `desktop-light-home.png`: Home overview, light
+- `desktop-chat.png`: agent turn with plan card and weather tool trace, dark
+- `desktop-light-chat.png`: same turn, light
+- `mobile-home.png`: Home, 390px
+- `mobile-chat.png`: agent turn, 390px
+- `mobile-light-chat.png`: agent turn, light, 390px
+- `tablet-home.png`: Home, 768px
+- `command-palette-open.png`: palette open, query "rust", grouped results
+- `trace-drawer-open.png`: trace drawer open on the same turn
+- `empty-chat.png`: empty chat, "What should I do?"
+- `story-desktop-ch1.png` to `story-desktop-ch4.png`: the four scroll-story chapters, desktop
+- `story-mobile-ch1.png`, `story-mobile-ch4.png`: the story on a phone
+- `story-tablet-ch2.png`: the story at 768px
+- `story-pond-controls.png`: the pond controls open, seed changed live
+- `story-light-hero.png`: the hero in light theme
+- `story-reduced-motion.png`: reduced motion, settled pond, all chapters shown
+- `about-desktop.png`, `about-mobile.png`: the About page built from the brand skill
 
 The chat screenshots use a sample conversation seeded by the shot script
 only (titled "Sample chat"); the app itself contains no sample data. The
@@ -268,7 +314,7 @@ for the same reason.
 
 ## Launch checklist
 
-- [x] Tests 207/207 green (12 headless-Chrome screenshot checks, zero horizontal overflow)
+- [x] Tests 250/250 green (22 headless-Chrome wave-8 checks, zero horizontal overflow)
 - [x] Desktop 1280px + mobile 390px, zero overflow, eyeballed
 - [x] Dark + light, same quality
 - [x] Copy guard clean (no emoji, no clichés, no Grok/study framing)

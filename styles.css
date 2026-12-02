@@ -35,12 +35,12 @@
   --scrim: rgba(8, 12, 9, 0.62);
   --scrim-soft: rgba(8, 12, 9, 0.55);
   --shadow-drawer: 0 0 40px rgba(0, 0, 0, 0.5);
-  --radius: 12px;
+  --radius: 28px;
   --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
+  --radius-md: 12px;
+  --radius-lg: 28px;
   --radius-xl: 20px;
-  --composer-radius: 20px;
+  --composer-radius: 28px;
   --sidebar-w: 264px;
   --drawer-w: 360px;
   --column-w: 720px;
@@ -135,11 +135,12 @@ a { color: inherit; }
 }
 .wordmark { display: flex; align-items: center; gap: 8px; text-decoration: none; }
 .wordmark-mark {
-  width: 26px;
-  height: 26px;
-  border-radius: var(--radius-md);
-  background: var(--accent);
-  color: var(--on-accent);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: transparent;
+  border: 1px solid var(--accent-dim);
+  color: var(--accent-text);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -179,9 +180,9 @@ button svg, .palette-input-row svg, .plan-step-mark svg { stroke-width: 1.5; }
   align-items: center;
   gap: 8px;
   margin: 4px 12px 10px;
-  padding: 8px 12px;
+  padding: 10px 16px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: 999px;
   font-size: 14px;
   font-weight: 500;
   text-align: left;
@@ -200,8 +201,10 @@ button svg, .palette-input-row svg, .plan-step-mark svg { stroke-width: 1.5; }
 .rail-section { padding: 8px 12px 16px; border-bottom: 1px solid var(--border); }
 .rail-section:last-child { border-bottom: 0; }
 .rail-heading {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   color: var(--muted);
   margin: 12px 8px 8px;
   display: flex;
@@ -317,8 +320,10 @@ button svg, .palette-input-row svg, .plan-step-mark svg { stroke-width: 1.5; }
   scrollbar-color: var(--border-strong) transparent;
 }
 .sidebar-section {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   color: var(--muted);
   padding: 10px 8px 6px;
 }
@@ -405,7 +410,7 @@ button svg, .palette-input-row svg, .plan-step-mark svg { stroke-width: 1.5; }
 .key-state.ok { color: var(--muted); }
 
 /* ---------- main ---------- */
-.main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; }
+.main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; }
 
 .topbar {
   display: flex;
@@ -421,8 +426,8 @@ button svg, .palette-input-row svg, .plan-step-mark svg { stroke-width: 1.5; }
 .topbar .share-btn {
   font-size: 13px;
   color: var(--muted);
-  padding: 8px 12px;
-  border-radius: 8px;
+  padding: 8px 16px;
+  border-radius: 999px;
   border: 1px solid var(--border);
   transition: color 150ms var(--ease-out), border-color 150ms var(--ease-out);
 }
@@ -439,13 +444,18 @@ button svg, .palette-input-row svg, .plan-step-mark svg { stroke-width: 1.5; }
 .msg-user-bubble {
   max-width: 85%;
   background: var(--user-bubble);
-  border-radius: 20px;
+  border: 1px solid var(--border);
+  border-radius: 20px 20px 6px 20px;
   padding: 12px 16px;
   font-size: 16px;
   line-height: 1.55;
   white-space: pre-wrap;
   word-break: break-word;
 }
+/* Assistant turns carry a khaki rule down their left edge and a ring
+   mark, not a filled square: the reply reads as a note pinned to the
+   map, and the user's own words keep the only filled shape. */
+.msg-assistant { border-left: 2px solid var(--border); padding-left: 16px; }
 .msg-assistant .msg-head {
   display: flex;
   align-items: center;
@@ -455,9 +465,10 @@ button svg, .palette-input-row svg, .plan-step-mark svg { stroke-width: 1.5; }
 .msg-mark {
   width: 22px;
   height: 22px;
-  border-radius: 6px;
-  background: var(--accent);
-  color: var(--on-accent);
+  border-radius: 50%;
+  background: transparent;
+  border: 1px solid var(--accent-dim);
+  color: var(--accent-text);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -466,7 +477,7 @@ button svg, .palette-input-row svg, .plan-step-mark svg { stroke-width: 1.5; }
   letter-spacing: 0;
   flex: 0 0 auto;
 }
-.msg-name { font-size: 13px; font-weight: 600; color: var(--muted); }
+.msg-name { font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
 .msg-body { font-size: 16px; line-height: 1.65; word-break: break-word; overflow-wrap: anywhere; min-width: 0; }
 .msg-body > :first-child { margin-top: 0; }
 .msg-body > :last-child { margin-bottom: 0; }
@@ -539,11 +550,12 @@ button svg, .palette-input-row svg, .plan-step-mark svg { stroke-width: 1.5; }
   gap: 4px;
   font-size: 13px;
   color: var(--muted);
-  padding: 4px 8px;
-  border-radius: 8px;
-  transition: color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  transition: color 150ms var(--ease-out), background-color 150ms var(--ease-out), border-color 150ms var(--ease-out);
 }
-.msg-actions button:hover { color: var(--text); background: var(--surface); }
+.msg-actions button:hover { color: var(--text); background: var(--surface); border-color: var(--border); }
 .msg-actions button svg { width: 14px; height: 14px; }
 .msg-usage { font-size: 12px; color: var(--muted); margin-left: 8px; font-family: var(--font-text); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
@@ -644,9 +656,10 @@ button svg, .palette-input-row svg, .plan-step-mark svg { stroke-width: 1.5; }
 .empty-mark {
   width: 40px;
   height: 40px;
-  border-radius: var(--radius-lg);
-  background: var(--accent);
-  color: var(--on-accent);
+  border-radius: 50%;
+  background: transparent;
+  border: 1px solid var(--accent-dim);
+  color: var(--accent-text);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -654,7 +667,7 @@ button svg, .palette-input-row svg, .plan-step-mark svg { stroke-width: 1.5; }
   font-weight: 600;
   margin-bottom: 24px;
 }
-.empty h1 { font-family: var(--font-display); font-size: 32px; line-height: 1.15; letter-spacing: 0; margin: 0 0 12px; font-weight: 500; text-wrap: balance; }
+.empty h1 { font-family: var(--font-display); font-size: clamp(32px, 5vw, 44px); line-height: 1.1; letter-spacing: 0; margin: 0 0 12px; font-weight: 500; text-wrap: balance; }
 .script-accent { font-family: var(--font-script); font-weight: 400; color: var(--accent-text); font-size: 1.12em; }
 .empty p { color: var(--muted); font-size: 16px; margin: 0 0 24px; max-width: 52ch; text-wrap: pretty; }
 .empty p a { text-decoration: underline; text-underline-offset: 3px; }
@@ -725,6 +738,7 @@ button svg, .palette-input-row svg, .plan-step-mark svg { stroke-width: 1.5; }
 }
 .composer-box textarea::placeholder { color: var(--muted); }
 .composer-row { display: flex; align-items: center; gap: 4px; margin-top: 8px; }
+.composer-row .icon-btn { border-radius: 50%; }
 .composer-row .spacer { flex: 1; }
 .composer-hint { font-size: 12px; color: var(--muted); }
 .attach-btn { width: 36px; height: 36px; }
@@ -803,14 +817,14 @@ button svg, .palette-input-row svg, .plan-step-mark svg { stroke-width: 1.5; }
 }
 .trace-empty { font-size: 13px; color: var(--muted); line-height: 1.6; margin: 4px 0; }
 
-/* ---------- buttons ---------- */
+/* ---------- buttons: one pair, both pills ---------- */
 .btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   border: 1px solid var(--border-strong);
-  border-radius: 8px;
-  padding: 8px 16px;
+  border-radius: 999px;
+  padding: 10px 20px;
   font-size: 14px;
   font-weight: 600;
   transition: background-color 150ms var(--ease-out);
@@ -943,6 +957,13 @@ button svg, .palette-input-row svg, .plan-step-mark svg { stroke-width: 1.5; }
   .pond-ripples { animation: none !important; opacity: 0.6; }
   .pond-shimmer { transition: none; }
   .reminder-enter, .view-fade { animation-duration: 150ms !important; }
+  /* The scroll story rests in its finished state: banks open, route
+     fully drawn, reel a strip to slide by hand. */
+  .story-stage { --part: 1; }
+  .story-bank { transform: none !important; }
+  .story-route .route-clip-rect { width: 96px; }
+  .story-reel { height: auto; }
+  .story-reel-pin { position: static; height: auto; overflow-x: auto; justify-content: flex-start; }
 }
 
 /* ---------- SaaS pass: top bar, Home, palette, slash menu, plans, reminders ---------- */
@@ -954,8 +975,8 @@ button svg, .palette-input-row svg, .plan-step-mark svg { stroke-width: 1.5; }
   align-items: center;
   gap: 8px;
   width: 100%;
-  padding: 8px 10px;
-  border-radius: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
   font-size: 14px;
   font-weight: 500;
   color: var(--muted);
@@ -985,8 +1006,8 @@ button svg, .palette-input-row svg, .plan-step-mark svg { stroke-width: 1.5; }
   gap: 7px;
   font-size: 13px;
   color: var(--muted);
-  padding: 8px 12px;
-  border-radius: 8px;
+  padding: 8px 16px;
+  border-radius: 999px;
   border: 1px solid var(--border);
   transition: color 150ms var(--ease-out), border-color 150ms var(--ease-out);
 }
@@ -997,14 +1018,38 @@ button svg, .palette-input-row svg, .plan-step-mark svg { stroke-width: 1.5; }
 /* Home view */
 .home-scroll { flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
 .home { max-width: var(--column-w); margin: 0 auto; padding: 40px 0 32px; }
-.home-head h1 { font-family: var(--font-display); font-size: 36px; line-height: 1.15; letter-spacing: 0; margin: 0 0 8px; font-weight: 500; text-wrap: balance; }
-.home-date { font-family: var(--font-script); font-size: 20px; line-height: 1.4; color: var(--accent-text); margin: 0 0 24px; }
+/* ---------- Home: one framed sheet, readouts, pairs ---------- */
+/* The hero is a single framed sheet: the words on top, the pond
+   filling the bottom of the same panel edge to edge. The headline is
+   large and fluid; the date line keeps the script accent. */
+.hero-sheet {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+.hero-sheet .home-head { padding: 32px 32px 24px; }
+.home-eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 16px;
+}
+.home-head h1 { font-family: var(--font-display); font-size: clamp(44px, 6vw, 64px); line-height: 1.05; letter-spacing: 0; margin: 0 0 8px; font-weight: 500; text-wrap: balance; }
+.home-date { font-family: var(--font-script); font-size: 22px; line-height: 1.4; color: var(--accent-text); margin: 0 0 24px; }
 /* The one scenic moment on Home (scrolltide "murk", drawn in code):
    a dark pond on the map sheet, lily pads, one white water lily,
    ripple rings, a compass rose and reeds at the far bank, and the
    khaki route crossing it. The route draws in on the same slow
    token as the plan route line. No text inside the picture. */
 .map-scene { border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; margin: 0 0 24px; background: var(--surface); }
+/* Inside the hero sheet the pond runs edge to edge: the panel clips
+   it, so the water meets the sheet instead of sitting in a second
+   frame. */
+.hero-sheet .map-scene { border: 0; border-radius: 0; margin: 0; }
 .map-scene svg { display: block; width: 100%; height: auto; }
 .map-scene .scene-route { stroke-dasharray: 100; stroke-dashoffset: 100; animation: scene-route-draw var(--dur-slow) var(--ease-out) 100ms forwards; }
 /* Pond water: one neutral tone shift, dark at the edges, a little
@@ -1025,42 +1070,178 @@ button svg, .palette-input-row svg, .plan-step-mark svg { stroke-width: 1.5; }
 .pond-ripples { opacity: 0; transform-box: fill-box; transform-origin: center; animation: pond-ripple 2400ms var(--ease-out) 400ms forwards; }
 @keyframes pond-ripple { from { opacity: 0; transform: scale(0.85); } to { opacity: 0.6; transform: scale(1); } }
 @keyframes scene-route-draw { to { stroke-dashoffset: 0; } }
-.stat-row {
+/* Hero entrance (taste): the headline, date, line and action rise 6px
+   and fade once on load, the pond a beat behind. One entrance only,
+   on the first render of the page. */
+@keyframes home-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.home-enter h1 { animation: home-in var(--dur-standard) var(--ease-out) both; }
+.home-enter .home-date { animation: home-in var(--dur-standard) var(--ease-out) 80ms both; }
+.home-enter .home-intro { animation: home-in var(--dur-standard) var(--ease-out) 140ms both; }
+.home-enter .home-ask { animation: home-in var(--dur-standard) var(--ease-out) 200ms both; }
+.map-scene.home-enter { animation: home-in var(--dur-standard) var(--ease-out) 100ms both; }
+.home-date { margin-bottom: 8px; }
+.hero-sheet .home-date { margin-bottom: 16px; }
+.home-intro { font-size: 15px; color: var(--muted); margin: 0 0 16px; max-width: 52ch; }
+.home-ask { margin: 0 0 24px; }
+.hero-sheet .home-ask { margin-bottom: 0; }
+/* The generative pond canvas sits behind the drawn scene, so the
+   figure is the positioning box and the SVG paints above the canvas. */
+.map-scene { position: relative; }
+.pond-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.map-scene svg { position: relative; }
+/* Pond controls: closed until asked for, small and quiet. */
+.pond-controls { margin: 0 0 24px; font-size: 13px; color: var(--muted); }
+.pond-controls summary { cursor: pointer; list-style: none; display: inline-flex; gap: 6px; padding: 4px 0; border-radius: 6px; }
+.pond-controls summary::-webkit-details-marker { display: none; }
+.pond-controls summary:hover { color: var(--text); }
+.pond-controls-body { display: grid; gap: 10px; padding: 12px 0 4px; border-top: 1px solid var(--border); margin-top: 4px; }
+.pond-row { display: flex; align-items: center; gap: 10px; }
+.pond-row label, .pond-field-label { min-width: 64px; flex: 0 0 auto; }
+.pond-row input[type="range"] { flex: 1; min-width: 0; accent-color: var(--accent); }
+.pond-value { min-width: 28px; text-align: right; font-variant-numeric: tabular-nums; }
+.pond-seed-input { width: 76px; padding: 4px 8px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); color: var(--text); font-variant-numeric: tabular-nums; }
+.pond-seed-btn, .pond-btn { padding: 4px 10px; border: 1px solid var(--border); border-radius: var(--radius-md); color: var(--text); transition: border-color var(--dur-quick) var(--ease-out); }
+.pond-seed-btn:hover, .pond-btn:hover, .pond-swatch:hover { border-color: var(--border-strong); }
+.pond-accents { display: flex; gap: 8px; flex-wrap: wrap; }
+.pond-swatch { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px; border: 1px solid var(--border); border-radius: 999px; color: var(--text); font-size: 13px; transition: border-color var(--dur-quick) var(--ease-out); }
+.pond-swatch span { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.pond-swatch[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-text); }
+/* How Atlas works: one sticky stage holding the orb while four
+   chapter blocks scroll past it, one screen each. The words paint
+   above the stage; the orb sits to the right on wide screens and
+   centres behind a quiet panel on phones.
+   The scroll moment: the two banks at the stage edges part as the
+   story scrolls, the camera cranes across the water, and the khaki
+   route draws itself one leg per chapter with a dot riding it. The
+   banks and the route are written by the scroll every frame, so they
+   carry no transition: the scroll is the motion. */
+.story { margin-bottom: 32px; }
+.story-stage { position: sticky; top: 0; z-index: 0; height: var(--story-screen, 100vh); overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); --part: 0; }
+.story-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.story-bank {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 22%;
+  background: var(--surface-2);
+  z-index: 1;
+  pointer-events: none;
+}
+.story-bank-left { left: 0; border-right: 1px solid var(--border-strong); transform: translateX(calc(var(--part) * -100%)); }
+.story-bank-right { right: 0; border-left: 1px solid var(--border-strong); transform: translateX(calc(var(--part) * 100%)); }
+.story-route { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+.story-no-webgl .story-route, .story-no-webgl .story-bank { display: none; }
+.story-poster { display: none; }
+.story-no-webgl .story-stage { display: flex; align-items: center; justify-content: center; }
+.story-no-webgl .story-canvas { display: none; }
+.story-no-webgl .story-poster { display: block; width: 180px; height: 180px; border-radius: 50%; border: 1px solid var(--accent); background: var(--surface-2); }
+.story-chapter { position: relative; z-index: 1; min-height: var(--story-screen, 100vh); display: flex; align-items: center; }
+.story-text { max-width: 320px; opacity: 0; transform: translateY(12px); transition: opacity var(--dur-standard) var(--ease-out), transform var(--dur-standard) var(--ease-out); }
+.story-chapter.in .story-text { opacity: 1; transform: none; }
+.story-eyebrow { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+.story-text h3 { font-family: var(--font-display); font-size: 30px; font-weight: 500; line-height: 1.2; margin: 0 0 8px; }
+.story-body { font-size: 15px; color: var(--muted); margin: 0; line-height: 1.6; }
+/* The sideways reel: the same four things as cards that slide past
+   while the page scrolls. A tall section with a sticky pin; the track
+   travels by the scroll, never by a transition. */
+.story-reel { height: 220svh; margin-bottom: 32px; }
+.story-reel-pin {
+  position: sticky;
+  top: 0;
+  height: var(--story-screen, 100svh);
+  overflow: hidden;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0;
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-  padding: 12px 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 24px;
+}
+.story-reel-track { display: flex; gap: 16px; padding: 0 4px; will-change: transform; }
+.story-reel-card {
+  flex: 0 0 320px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+}
+.story-reel-card h3 { font-family: var(--font-display); font-size: 26px; font-weight: 500; line-height: 1.2; margin: 0 0 8px; }
+/* Without the scroll driver (no WebGL, or reduced motion) the reel is
+   a strip the visitor slides through by hand. */
+.story-reel-static { height: auto; }
+.story-reel-static .story-reel-pin { position: static; height: auto; overflow-x: auto; justify-content: flex-start; padding-bottom: 8px; }
+/* The closing sheet: the stage hands off to a plain panel with the
+   one thing left to do. */
+.home-close {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 40px 32px;
   margin-bottom: 32px;
 }
-.stat { font-size: 14px; color: var(--muted); padding: 0 16px; border-left: 1px solid var(--border); }
-.stat:first-child { padding-left: 0; border-left: 0; }
-.stat b { font-size: 20px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.home-close h2 { font-family: var(--font-display); font-size: clamp(28px, 4vw, 40px); font-weight: 500; line-height: 1.15; margin: 0 0 12px; text-wrap: balance; }
+.home-close-note { font-size: 15px; color: var(--muted); margin: 0 0 24px; max-width: 52ch; line-height: 1.6; }
+.home-close .home-ask { margin-bottom: 0; }
+/* The readout strip: four live counts, each a small tracked label
+   over a big tabular number. No card, no colour: the numbers do the
+   work. */
+.stat-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 20px 0;
+  margin-bottom: 32px;
+}
+.stat { display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: var(--muted); padding: 0; border-left: 0; }
+.stat-label { font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.stat b { font-size: 28px; line-height: 1.1; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+/* Home reads in pairs on wide screens: today beside reminders,
+   recent chats beside recent notes. */
+.home-pair { margin-bottom: 0; }
+@media (min-width: 900px) {
+  .home-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+}
 .home-section { margin-bottom: 32px; }
 .home-section-head {
   display: flex;
   align-items: baseline;
   gap: 8px;
-  margin-bottom: 4px;
+  margin-bottom: 8px;
 }
-.home-section-head h2 { font-size: 15px; font-weight: 600; letter-spacing: 0; margin: 0; }
+.home-section-head h2 { font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin: 0; }
 .home-section-count { font-size: 12px; color: var(--muted); font-family: var(--font-text); font-variant-numeric: tabular-nums; }
 .home-empty { font-size: 14px; color: var(--muted); margin: 8px 0; line-height: 1.55; }
 .progress-bar { height: 4px; background: var(--surface-2); border-radius: var(--radius-lg); overflow: hidden; margin: 10px 0 6px; }
 .progress-fill { width: 100%; height: 100%; background: var(--accent); border-radius: var(--radius-lg); transform: scaleX(0); transform-origin: left; transition: transform var(--dur-standard) var(--ease-out); }
+/* Rows are small cards now, not ruled lines: a soft corner, a quiet
+   hover, no divider. */
 .home-row {
   display: flex;
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 12px 8px;
-  border-bottom: 1px solid var(--border);
+  padding: 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  margin-bottom: 4px;
   font-size: 14px;
   text-align: left;
-  transition: background-color 150ms var(--ease-out);
+  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out);
 }
-.home-row:hover { background: var(--surface); }
+.home-row:hover { background: var(--surface); border-color: var(--border); }
+/* Quick actions are pills in a wrapping row, not a list. */
+.home-actions .home-section-head { margin-bottom: 12px; }
+.home-actions { display: block; }
+.home-actions .home-row {
+  width: auto;
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 10px 18px;
+  margin: 0 8px 8px 0;
+}
+.home-actions .home-row:hover { border-color: var(--border-strong); }
+.home-actions .home-row-meta { display: none; }
 .home-row-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-row-meta { font-size: 13px; color: var(--muted); flex: 0 0 auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .home-row-time { font-size: 13px; color: var(--muted); font-family: var(--font-text); flex: 0 0 auto; font-variant-numeric: tabular-nums; }
@@ -1177,8 +1358,8 @@ button svg, .palette-input-row svg, .plan-step-mark svg { stroke-width: 1.5; }
   background: var(--tape);
   pointer-events: none;
 }
-.plan-item::before { border-radius: 8px 8px 0 0; }
-.plan-card::before { border-radius: 12px 12px 0 0; }
+.plan-item::before { border-radius: 12px 12px 0 0; }
+.plan-card::before { border-radius: 28px 28px 0 0; }
 .plan-tape-label { font-size: 12px; font-weight: 600; color: var(--tape-text); white-space: nowrap; }
 .plan-item .plan-tape-label { display: block; }
 .plan-status--done .plan-item-title { color: var(--muted); }
@@ -1359,7 +1540,7 @@ button svg, .palette-input-row svg, .plan-step-mark svg { stroke-width: 1.5; }
   bottom: calc(100% + 8px);
   background: var(--surface);
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   overflow: hidden;
   z-index: 20;
   animation: msg-in 150ms var(--ease-out);
@@ -1398,8 +1579,14 @@ button svg, .palette-input-row svg, .plan-step-mark svg { stroke-width: 1.5; }
   .crumb-link, .crumb-sep { display: none; }
   .crumb-current { max-width: 120px; }
   .home { padding: 28px 16px 24px; }
-  .home-head h1 { font-size: 32px; }
-  .stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 0; }
-  .stat { padding: 0; border-left: 0; }
+  .hero-sheet .home-head { padding: 24px 20px 20px; }
+  .stat-row { grid-template-columns: 1fr 1fr; gap: 16px; }
   .home-row-meta { max-width: 38%; }
+  .story-chapter { align-items: flex-end; padding: 0 8px 24px; }
+  .story-text { max-width: none; width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px; }
+  .story-text h3 { font-size: 26px; }
+  .story-reel-card { flex-basis: 78vw; }
+  .home-close { padding: 32px 20px; }
+  .msg-assistant { padding-left: 12px; }
+  .home-ask { width: 100%; justify-content: center; }
 }

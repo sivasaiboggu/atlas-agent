@@ -344,4 +344,89 @@ describe('layout guards', () => {
     assert.ok(appJs.includes("'#f1efe4'"), 'light theme-color missing');
     assert.ok(html.includes('content="#0e1512"'), 'dark theme-color meta missing');
   });
+
+  it('frames the hero as one sheet with the pond edge to edge', () => {
+    const appJs = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
+    assert.ok(appJs.includes("className = 'hero-sheet'") || appJs.includes("el('section', 'hero-sheet')"), 'hero sheet missing from the home render');
+    assert.ok(css.includes('.hero-sheet {'), 'hero sheet style missing');
+    assert.ok(css.includes('.hero-sheet .map-scene { border: 0; border-radius: 0; margin: 0; }'), 'pond does not run edge to edge in the hero sheet');
+    assert.ok(css.includes('.home-eyebrow {'), 'hero eyebrow style missing');
+    assert.ok(css.includes('clamp(44px, 6vw, 64px)'), 'hero headline is not fluid');
+  });
+
+  it('shows the four counts as a readout strip with tracked labels', () => {
+    const appJs = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
+    assert.ok(appJs.includes('stat-label'), 'readout label missing from the home render');
+    assert.ok(css.includes('.stat-row {'), 'readout strip style missing');
+    assert.ok(css.includes('grid-template-columns: repeat(4, 1fr);'), 'readout strip is not four across');
+    assert.ok(css.includes('.stat-label {'), 'readout label style missing');
+    assert.ok(css.includes('text-transform: uppercase;'), 'readout label is not tracked uppercase');
+  });
+
+  it('reads Home in pairs on wide screens and one column on phones', () => {
+    const appJs = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
+    assert.ok(appJs.includes("el('div', 'home-pair')"), 'home pairs missing from the render');
+    assert.ok(css.includes('@media (min-width: 900px)'), 'pair breakpoint missing');
+    assert.ok(css.includes('.home-pair { display: grid; grid-template-columns: 1fr 1fr;'), 'pairs do not sit side by side');
+  });
+
+  it('makes buttons pills and cards deep-cornered', () => {
+    assert.ok(css.includes('--radius-lg: 28px;'), 'card radius is not 28px');
+    assert.ok(css.includes('border-radius: 999px;'), 'no pill radius in the stylesheet');
+    assert.ok(css.includes('.btn {'), 'button style missing');
+    assert.ok(css.includes('--composer-radius: 28px;'), 'composer radius is not 28px');
+  });
+
+  it('gives assistant turns a left rule and a ring mark', () => {
+    assert.ok(css.includes('.msg-assistant { border-left: 2px solid var(--border);'), 'assistant rule missing');
+    assert.ok(css.includes('.msg-mark {'), 'message mark style missing');
+    assert.ok(css.includes('border: 1px solid var(--accent-dim);'), 'ring mark missing');
+    assert.ok(css.includes('.msg-user-bubble {'), 'user bubble style missing');
+    assert.ok(css.includes('border-radius: 20px 20px 6px 20px;'), 'user bubble has no tail corner');
+  });
+
+  it('parts the banks and draws the route across the story stage', () => {
+    const appJs = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
+    assert.ok(appJs.includes('story-bank-left'), 'left bank missing from the home render');
+    assert.ok(appJs.includes('story-bank-right'), 'right bank missing from the home render');
+    assert.ok(appJs.includes('story-route'), 'drawn route missing from the home render');
+    assert.ok(appJs.includes('route-leg'), 'route legs missing from the home render');
+    assert.ok(appJs.includes('route-rider'), 'route rider missing from the home render');
+    assert.ok(appJs.includes('route-clip-rect'), 'route clip missing from the home render');
+    assert.ok(css.includes('.story-bank-left {'), 'bank style missing');
+    assert.ok(css.includes('translateX(calc(var(--part) * -100%))'), 'banks do not part on the scroll variable');
+    assert.ok(css.includes('.story-route {'), 'route style missing');
+    const storyJs = fs.readFileSync(path.join(ROOT, 'src/scrollworld.js'), 'utf8');
+    assert.ok(storyJs.includes('bankShift'), 'bank driver missing');
+    assert.ok(storyJs.includes('routeFor'), 'route driver missing');
+    assert.ok(storyJs.includes('cameraX'), 'camera crane missing');
+  });
+
+  it('slides the four things past sideways after the story', () => {
+    const appJs = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
+    assert.ok(appJs.includes("el('section', 'story-reel')"), 'reel missing from the home render');
+    assert.ok(appJs.includes('story-reel-track'), 'reel track missing from the home render');
+    assert.ok(appJs.includes('story-reel-card'), 'reel cards missing from the home render');
+    assert.ok(css.includes('.story-reel { height: 220svh;'), 'reel stage length missing');
+    assert.ok(css.includes('.story-reel-pin {'), 'reel pin style missing');
+    assert.ok(css.includes('position: sticky;'), 'reel pin does not stick');
+    const storyJs = fs.readFileSync(path.join(ROOT, 'src/scrollworld.js'), 'utf8');
+    assert.ok(storyJs.includes('reelX'), 'reel driver missing');
+    assert.ok(css.includes('.story-reel-static'), 'reel has no static fallback');
+  });
+
+  it('closes Home on a plain sheet with the one thing left to do', () => {
+    const appJs = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
+    assert.ok(appJs.includes("el('section', 'home-close')"), 'closing sheet missing from the home render');
+    assert.ok(appJs.includes('Atlas is ready when you are.'), 'closing line missing');
+    assert.ok(css.includes('.home-close {'), 'closing sheet style missing');
+    assert.ok(css.includes('.home-close h2 { font-family: var(--font-display);'), 'closing line is not in the display face');
+  });
+
+  it('rests the scroll story in its finished state under reduced motion', () => {
+    const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+    assert.ok(reduced.includes('.story-route .route-clip-rect { width: 96px; }'), 'route does not finish under reduced motion');
+    assert.ok(reduced.includes('.story-bank { transform: none !important; }'), 'banks do not stand open under reduced motion');
+    assert.ok(reduced.includes('.story-reel { height: auto; }'), 'reel does not go static under reduced motion');
+  });
 });

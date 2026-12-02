@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="About Atlas: a general-purpose helper that looks things up and answers from what it finds.">
+<title>About Atlas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Newsreader:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/newsreader/500.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource/great-vibes/400.css">
+<style>
+/* About Atlas: built from the atlas-agent-brand skill, reworked
+   December 2026. One framed hero sheet, pill buttons, 28px cards,
+   tracked labels, plain words. Dark first, light on a tap. */
+:root {
+  --bg: #0e1512; --surface: #17211b; --surface-2: #1f2c24;
+  --border: #26332a; --border-strong: #3a4a3e;
+  --text: #e9ede7; --muted: #93a08f;
+  --accent: #c9a227; --accent-text: #c9a227; --on-accent: #0e1512;
+  --accent-dim: #8a6d1b;
+  --lily: #f5f2e8;
+  --radius-lg: 28px; --radius-md: 12px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --font-text: "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Newsreader", Georgia, serif;
+  --font-script: "Great Vibes", cursive;
+}
+[data-theme="light"] {
+  --bg: #f1efe4; --surface: #e9e6d6; --surface-2: #dfdcc8;
+  --border: #cfcdb6; --border-strong: #a9ac93;
+  --text: #1b241d; --muted: #5a6856; --accent-text: #6e5710;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background-color: var(--bg);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--border) 9%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--border) 9%, transparent) 1px, transparent 1px),
+    linear-gradient(color-mix(in srgb, var(--border) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--border) 5%, transparent) 1px, transparent 1px);
+  background-size: 160px 160px, 160px 160px, 32px 32px, 32px 32px;
+  color: var(--text); font-family: var(--font-text);
+  font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased;
+}
+.page { max-width: 720px; margin: 0 auto; padding: 40px 20px 32px; }
+.top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 32px; }
+.wordmark { font-weight: 600; font-size: 17px; text-decoration: none; color: var(--text); display: inline-flex; align-items: center; gap: 8px; }
+.wordmark-mark { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: transparent; border: 1px solid var(--accent-dim); color: var(--accent-text); font-weight: 700; }
+.theme-btn { font: inherit; font-size: 13px; color: var(--muted); padding: 8px 16px; border: 1px solid var(--border); border-radius: 999px; background: none; cursor: pointer; }
+.theme-btn:hover { color: var(--text); border-color: var(--border-strong); }
+.hero-sheet { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; margin-bottom: 24px; }
+.hero-head { padding: 32px 32px 24px; }
+.eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); margin: 0 0 16px; }
+h1 { font-family: var(--font-display); font-size: clamp(44px, 6vw, 64px); font-weight: 500; line-height: 1.05; margin: 0 0 8px; }
+.script { font-family: var(--font-script); font-size: 22px; line-height: 1.4; color: var(--accent-text); margin: 0 0 16px; }
+.intro { font-size: 15px; color: var(--muted); margin: 0 0 16px; max-width: 52ch; }
+.pond { position: relative; margin: 0; background: var(--surface); height: 240px; }
+.pond canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.pond-note { font-size: 13px; color: var(--muted); margin: 12px 0 32px; }
+.btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border-strong); border-radius: 999px; padding: 10px 20px; font-size: 14px; font-weight: 600; font-family: var(--font-text); text-decoration: none; color: var(--text); transition: background-color 150ms var(--ease-out); }
+.btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.btn.primary:hover { opacity: 0.88; }
+section { margin-bottom: 32px; }
+h2 { font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+.row { display: flex; align-items: baseline; gap: 10px; padding: 12px; border: 1px solid transparent; border-radius: var(--radius-md); margin-bottom: 4px; font-size: 14px; transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out); }
+.row:hover { background: var(--surface); border-color: var(--border); }
+.row-title { font-weight: 600; min-width: 110px; }
+.row-meta { color: var(--muted); }
+p.plain { font-size: 14px; color: var(--muted); margin: 8px 0; line-height: 1.55; }
+.close { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 40px 32px; }
+.close h2 { font-family: var(--font-display); font-size: clamp(28px, 4vw, 40px); font-weight: 500; line-height: 1.15; letter-spacing: 0; text-transform: none; color: var(--text); margin: 0 0 12px; }
+.close p { font-size: 15px; color: var(--muted); margin: 0 0 24px; max-width: 52ch; line-height: 1.6; }
+@media (max-width: 768px) {
+  .hero-head { padding: 24px 20px 20px; }
+  .row { flex-direction: column; gap: 2px; }
+  .close { padding: 32px 20px; }
+  .btn { width: 100%; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top">
+    <a class="wordmark" href="../../../index.html"><span class="wordmark-mark">A</span>Atlas</a>
+    <button class="theme-btn" id="themeBtn" type="button">Light mode</button>
+  </div>
+
+  <section class="hero-sheet">
+    <div class="hero-head">
+      <p class="eyebrow">Atlas · About</p>
+      <h1>About Atlas</h1>
+      <p class="script">A helper that looks things up.</p>
+      <p class="intro">Atlas is a general-purpose helper. Ask anything. It searches the web, checks the weather, keeps tasks and notes, drafts mail, works out sums and reads files, then answers from what it finds. It runs on your own free Gemini key, in this browser, and never invents a reply.</p>
+    </div>
+    <figure class="pond" id="pondFigure" aria-hidden="true"><canvas id="pondCanvas" aria-hidden="true"></canvas></figure>
+  </section>
+  <p class="pond-note">The pond outside the map room, drawn from seed 417.</p>
+
+  <section>
+    <h2>What it does</h2>
+    <div class="row"><span class="row-title">Look it up</span><span class="row-meta">Web search · Read page</span></div>
+    <div class="row"><span class="row-title">Know the day</span><span class="row-meta">Weather · Tasks</span></div>
+    <div class="row"><span class="row-title">Keep it</span><span class="row-meta">Notes · Read file</span></div>
+    <div class="row"><span class="row-title">Write it</span><span class="row-meta">Draft mail · Calculate</span></div>
+  </section>
+
+  <section>
+    <h2>What it cannot do</h2>
+    <p class="plain">Atlas cannot send mail by itself. Drafts open in Gmail for you to send. It cannot drive other websites or your browser. Reminders only fire while Atlas is open in a tab. Without your free Gemini key, it cannot chat at all, by design.</p>
+  </section>
+
+  <section class="close">
+    <h2>Atlas is ready when you are.</h2>
+    <p>Your key stays in this browser. Nothing you type leaves it except the messages you send.</p>
+    <a class="btn primary" href="../../../index.html">Open Atlas</a>
+  </section>
+</div>
+
+<script type="module">
+import { mountPond } from '../../../src/generative.js';
+const figure = document.getElementById('pondFigure');
+const canvas = document.getElementById('pondCanvas');
+mountPond(canvas, figure, { seed: 417, lines: 90, speed: 1, accent: 'khaki' });
+const btn = document.getElementById('themeBtn');
+btn.addEventListener('click', () => {
+  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  btn.textContent = next === 'dark' ? 'Light mode' : 'Dark mode';
+});
+</script>
+</body>
+</html>
