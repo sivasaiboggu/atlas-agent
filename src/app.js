@@ -183,7 +183,7 @@ function renderKeyState() {
     els.keyState.textContent = 'Key saved';
     els.keyState.classList.add('ok');
   } else {
-    els.keyState.textContent = 'No API key set';
+    els.keyState.textContent = 'No key set yet';
     els.keyState.classList.remove('ok');
   }
 }
@@ -236,10 +236,12 @@ function renderHome() {
   root.appendChild(head);
 
   // The map sheet on the wall: a dark pond drawn in code, lily pads,
-  // one white water lily, and the khaki route crossing it. The water
-  // is one neutral tone shift, darker at the edges, with a moonlight
-  // patch that drifts once and settles, and a shimmer that follows
-  // the pointer. Neither loops.
+  // one white water lily, ripple rings, a compass rose and reeds at
+  // the far bank, with the khaki route crossing it. The water is one
+  // neutral tone shift, darker at the edges, its rim softened so it
+  // reads as water meeting a bank, not a disc. A moonlight patch
+  // drifts once and settles, a thin glint lies on the water, and a
+  // shimmer follows the pointer. Nothing loops.
   const scene = document.createElement('figure');
   scene.className = 'map-scene';
   scene.setAttribute('aria-hidden', 'true');
@@ -247,7 +249,8 @@ function renderHome() {
     '<svg viewBox="0 0 720 180" preserveAspectRatio="xMidYMid slice">' +
     '<defs><radialGradient id="pond-water" cx="50%" cy="42%" r="75%">' +
     '<stop offset="0" class="pond-stop-a"/><stop offset="0.55" class="pond-stop-b"/><stop offset="1" class="pond-stop-c"/>' +
-    '</radialGradient></defs>' +
+    '</radialGradient>' +
+    '<filter id="pond-soft" x="-5%" y="-20%" width="110%" height="140%"><feGaussianBlur stdDeviation="2.5"/></filter></defs>' +
     '<rect width="720" height="180" fill="var(--surface)"/>' +
     '<g fill="none" stroke="var(--border)" stroke-width="1">' +
     '<path d="M-10 40 C 140 20, 260 60, 420 36 S 660 20, 730 44" opacity="0.7"/>' +
@@ -255,19 +258,33 @@ function renderHome() {
     '<path d="M-10 118 C 150 100, 320 132, 480 112 S 650 104, 730 120" opacity="0.4"/>' +
     '<path d="M-10 158 C 180 138, 340 172, 500 150 S 660 142, 730 160" opacity="0.5"/>' +
     '</g>' +
+    '<g filter="url(#pond-soft)">' +
     '<ellipse cx="520" cy="118" rx="190" ry="44" fill="url(#pond-water)"/>' +
     '<ellipse class="pond-light" cx="520" cy="118" rx="190" ry="44" fill="var(--accent)"/>' +
     '<ellipse class="pond-shimmer" cx="520" cy="118" rx="150" ry="36" fill="var(--accent)"/>' +
+    '</g>' +
+    '<g fill="none" stroke="var(--border)" stroke-width="1">' +
+    '<ellipse cx="520" cy="118" rx="196" ry="47" opacity="0.25"/>' +
+    '<ellipse cx="520" cy="118" rx="202" ry="50" opacity="0.12"/>' +
+    '</g>' +
+    '<g fill="none" stroke="var(--accent)" stroke-width="1">' +
+    '<path d="M620 132 h44" opacity="0.14"/>' +
+    '<path d="M634 140 h28" opacity="0.1"/>' +
+    '<path d="M616 148 h60" opacity="0.12"/>' +
+    '</g>' +
     '<g fill="var(--surface-2)" stroke="var(--border-strong)" stroke-width="1">' +
     '<ellipse cx="430" cy="112" rx="34" ry="12"/>' +
-    '<ellipse cx="560" cy="132" rx="42" ry="13"/>' +
+    '<ellipse cx="560" cy="132" rx="48" ry="14"/>' +
     '<ellipse cx="640" cy="104" rx="28" ry="10"/>' +
     '</g>' +
-    '<path d="M524 124 Q 560 112 596 124" fill="none" stroke="var(--text)" stroke-width="1" opacity="0.12"/>' +
-    '<g fill="none" stroke="var(--border-strong)" stroke-width="1" opacity="0.6"><ellipse cx="560" cy="128" rx="54" ry="16"/><ellipse cx="560" cy="128" rx="70" ry="21" opacity="0.5"/></g>' +
-    '<g fill="var(--text)"><ellipse cx="560" cy="128" rx="7" ry="4"/><ellipse cx="560" cy="122" rx="4" ry="7"/><ellipse cx="554" cy="126" rx="6" ry="4"/><ellipse cx="566" cy="126" rx="6" ry="4"/><ellipse cx="553" cy="124" rx="5" ry="3" transform="rotate(-35 553 124)"/><ellipse cx="567" cy="124" rx="5" ry="3" transform="rotate(35 567 124)"/></g>' +
-    '<circle cx="560" cy="126" r="3" fill="var(--accent)"/>' +
-    '<g fill="none" stroke="var(--border-strong)" stroke-width="1"><circle cx="96" cy="44" r="16"/><path d="M96 24v8M96 56v8M76 44h8M108 44h8"/></g>' +
+    '<path d="M520 126 Q 560 112 600 126" fill="none" stroke="var(--text)" stroke-width="1" opacity="0.12"/>' +
+    '<g class="pond-ripples" fill="none" stroke="var(--border-strong)" stroke-width="1"><ellipse cx="560" cy="128" rx="62" ry="18"/><ellipse cx="560" cy="128" rx="78" ry="23" opacity="0.5"/></g>' +
+    '<g fill="var(--lily)"><ellipse cx="560" cy="128" rx="10" ry="6"/><ellipse cx="560" cy="120" rx="6" ry="10"/><ellipse cx="550" cy="126" rx="9" ry="6"/><ellipse cx="570" cy="126" rx="9" ry="6"/><ellipse cx="549" cy="123" rx="7" ry="4" transform="rotate(-35 549 123)"/><ellipse cx="571" cy="123" rx="7" ry="4" transform="rotate(35 571 123)"/><ellipse cx="553" cy="131" rx="8" ry="5" transform="rotate(-20 553 131)"/><ellipse cx="567" cy="131" rx="8" ry="5" transform="rotate(20 567 131)"/></g>' +
+    '<circle cx="560" cy="126" r="4" fill="var(--accent)"/>' +
+    '<g fill="none" stroke="var(--border-strong)" stroke-width="1"><circle cx="96" cy="44" r="16"/><path d="M96 56v8M76 44h8M108 44h8M82 30l6 6M110 30l-6 6M82 58l6-6M110 58l-6-6"/></g>' +
+    '<path d="M96 24v12" fill="none" stroke="var(--accent)" stroke-width="1.5"/>' +
+    '<g fill="none" stroke="var(--border-strong)" stroke-width="1.5"><path d="M694 150v-30M702 150v-40M710 150v-24"/></g>' +
+    '<g fill="var(--muted)"><ellipse cx="694" cy="118" rx="2.5" ry="6"/><ellipse cx="702" cy="108" rx="2.5" ry="6"/><ellipse cx="710" cy="124" rx="2.5" ry="6"/></g>' +
     '<path class="scene-route" d="M28 152 C 180 128, 300 148, 430 108 S 600 66, 692 52" fill="none" stroke="var(--accent)" stroke-width="2" pathLength="100"/>' +
     '<circle cx="300" cy="138" r="4" fill="var(--ok)"/>' +
     '<circle cx="430" cy="108" r="4" fill="var(--ok)"/>' +

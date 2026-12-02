@@ -234,6 +234,40 @@ describe('layout guards', () => {
     assert.ok(appJs.includes('prefers-reduced-motion: reduce'), 'pond shimmer ignores reduced motion');
   });
 
+  it('gives the pond a softened rim, a visible moonlight settle in both themes, and ripples that settle once', () => {
+    const appJs = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
+    assert.ok(appJs.includes('pond-soft'), 'pond edge softening filter missing');
+    assert.ok(appJs.includes('feGaussianBlur'), 'pond edge blur missing');
+    assert.ok(appJs.includes('pond-ripples'), 'ripple rings missing from the home render');
+    assert.ok(css.includes('@keyframes pond-ripple'), 'ripple settle missing');
+    assert.ok(!/pond-ripple[^}]*infinite/.test(css), 'ripple settle loops');
+    assert.ok(css.includes('--pond-light-settled: 0.12;'), 'dark moonlight settle missing');
+    assert.ok(css.includes('--pond-light-settled: 0.16;'), 'light moonlight settle missing');
+    assert.ok(css.includes('opacity: var(--pond-light-settled);'), 'pond drift does not settle at the theme strength');
+    assert.ok(css.includes('--lily: #f5f2e8;'), 'lily color token missing');
+    assert.ok(appJs.includes('fill="var(--lily)"'), 'lily does not use its own color, so it turns dark in the light theme');
+  });
+
+  it('draws the compass rose with a khaki north tick and reeds at the far bank', () => {
+    const appJs = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
+    assert.ok(appJs.includes('M96 24v12'), 'compass north tick missing');
+    assert.ok(appJs.includes('stroke="var(--accent)" stroke-width="1.5"'), 'north tick is not khaki');
+    assert.ok(appJs.includes('M694 150v-30'), 'reeds missing from the home render');
+  });
+
+  it('says the key state in plain words', () => {
+    assert.ok(html.includes('No key set yet'), 'plain key state missing from the page');
+    assert.ok(!html.includes('No API key set'), 'jargon key state still in the page');
+    const appJs = fs.readFileSync(path.join(ROOT, 'src/app.js'), 'utf8');
+    assert.ok(appJs.includes('No key set yet'), 'plain key state missing from the app');
+    assert.ok(!appJs.includes('No API key set'), 'jargon key state still in the app');
+  });
+
+  it('screenshots the pond in the light theme too', () => {
+    const shots = fs.readFileSync(path.join(ROOT, 'scripts/shots.mjs'), 'utf8');
+    assert.ok(shots.includes('desktop-light-home.png'), 'light home shot missing from the screenshot script');
+  });
+
   it('draws the faint map grid on the canvas', () => {
     assert.ok(css.includes('background-size: 160px 160px, 160px 160px, 32px 32px, 32px 32px;'));
   });

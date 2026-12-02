@@ -166,6 +166,7 @@ class Cdp {
 
 const SHOTS = [
   { name: 'desktop-home.png', width: 1440, url: 'index.html?view=home', seed: true, theme: 'dark', waitMs: 2500 },
+  { name: 'desktop-light-home.png', width: 1440, url: 'index.html?view=home', seed: true, theme: 'light', waitMs: 2500 },
   { name: 'desktop-chat.png', width: 1440, url: 'index.html?view=chat', seed: true, theme: 'dark', waitMs: 2500 },
   { name: 'desktop-light-chat.png', width: 1440, url: 'index.html?view=chat', seed: true, theme: 'light', waitMs: 2500 },
   { name: 'mobile-home.png', width: 390, url: 'index.html?view=home', seed: true, theme: 'dark', waitMs: 2500 },

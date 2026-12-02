@@ -30,6 +30,8 @@
   --on-accent: #0e1512;
   --ok: #8fbf8a;
   --code-bg: #0b100d;
+  /* The water lily is white in both themes: it is a flower, not text. */
+  --lily: #f5f2e8;
   --scrim: rgba(8, 12, 9, 0.62);
   --scrim-soft: rgba(8, 12, 9, 0.55);
   --shadow-drawer: 0 0 40px rgba(0, 0, 0, 0.5);
@@ -46,6 +48,9 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --font-display: "Newsreader", Georgia, serif;
   --font-script: "Great Vibes", cursive;
+  /* Moonlight on the pond settles a little stronger in the light
+     theme, where khaki on pale paper needs more weight to read. */
+  --pond-light-settled: 0.12;
   /* Motion identity (motion-design, Corporate archetype, 0% overshoot):
      one signature easing, three durations, one entrance pattern.
      Quick 150ms: popovers and hover feedback. Standard 300ms: cards,
@@ -74,6 +79,8 @@
   --on-accent: #0e1512;
   --ok: #2f6b33;
   --code-bg: #e4e1d0;
+  --lily: #f5f2e8;
+  --pond-light-settled: 0.16;
 }
 
 * { box-sizing: border-box; }
@@ -932,7 +939,8 @@ button svg, .palette-input-row svg, .plan-step-mark svg { stroke-width: 1.5; }
      reminders still read as a change without moving anything. */
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   .typing span, .plan-step-dot { animation: none !important; }
-  .pond-light { animation: none !important; opacity: 0.07; }
+  .pond-light { animation: none !important; opacity: var(--pond-light-settled); }
+  .pond-ripples { animation: none !important; opacity: 0.6; }
   .pond-shimmer { transition: none; }
   .reminder-enter, .view-fade { animation-duration: 150ms !important; }
 }
@@ -992,22 +1000,30 @@ button svg, .palette-input-row svg, .plan-step-mark svg { stroke-width: 1.5; }
 .home-head h1 { font-family: var(--font-display); font-size: 36px; line-height: 1.15; letter-spacing: 0; margin: 0 0 8px; font-weight: 500; text-wrap: balance; }
 .home-date { font-family: var(--font-script); font-size: 20px; line-height: 1.4; color: var(--accent-text); margin: 0 0 24px; }
 /* The one scenic moment on Home (scrolltide "murk", drawn in code):
-   a dark pond on the map sheet, lily pads, one white water lily, and
-   the khaki route crossing it. The route draws in on the same slow
+   a dark pond on the map sheet, lily pads, one white water lily,
+   ripple rings, a compass rose and reeds at the far bank, and the
+   khaki route crossing it. The route draws in on the same slow
    token as the plan route line. No text inside the picture. */
 .map-scene { border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; margin: 0 0 24px; background: var(--surface); }
 .map-scene svg { display: block; width: 100%; height: auto; }
 .map-scene .scene-route { stroke-dasharray: 100; stroke-dashoffset: 100; animation: scene-route-draw var(--dur-slow) var(--ease-out) 100ms forwards; }
 /* Pond water: one neutral tone shift, dark at the edges, a little
-   lighter toward the middle, so the pond reads as water, not a flat
-   disc. The moonlight patch drifts once and settles; the shimmer
-   follows the pointer and fades when it leaves. Neither loops. */
+   lighter toward the middle, its rim softened and ringed with faint
+   shoreline lines, so the pond reads as water meeting a bank, not a
+   flat disc. The moonlight patch drifts once and settles at a
+   strength that reads in each theme; the ripple rings settle once
+   with it; the shimmer follows the pointer and fades when it leaves.
+   Nothing loops. */
 .pond-stop-a { stop-color: var(--surface-2); }
 .pond-stop-b { stop-color: var(--surface); }
 .pond-stop-c { stop-color: var(--code-bg); }
 .pond-light { opacity: 0; animation: pond-drift 2400ms var(--ease-out) 200ms forwards; }
-@keyframes pond-drift { from { opacity: 0; transform: translate(-16px, 4px); } to { opacity: 0.07; transform: translate(0, 0); } }
+@keyframes pond-drift { from { opacity: 0; transform: translate(-16px, 4px); } to { opacity: var(--pond-light-settled); transform: translate(0, 0); } }
 .pond-shimmer { opacity: 0; transition: opacity 300ms var(--ease-out), transform 300ms var(--ease-out); }
+/* The ripple rings settle once with the moonlight: they fade in and
+   widen a touch over the same slow drift, then stay still. */
+.pond-ripples { opacity: 0; transform-box: fill-box; transform-origin: center; animation: pond-ripple 2400ms var(--ease-out) 400ms forwards; }
+@keyframes pond-ripple { from { opacity: 0; transform: scale(0.85); } to { opacity: 0.6; transform: scale(1); } }
 @keyframes scene-route-draw { to { stroke-dashoffset: 0; } }
 .stat-row {
   display: flex;
